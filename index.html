@@ -370,6 +370,40 @@ body:not([data-theme="light"]) .qtext,
       <input id="profPass" type="password" placeholder="Password">
       <div class="err" id="profErr"></div>
       <button class="primary-btn" id="profLoginBtn">View my profile</button>
+      <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+        <button class="linkbtn" id="profGoRegister">New here? Register</button>
+        <button class="linkbtn" id="profGoCheck">Check my registration</button>
+      </div>
+    </div>
+    <div id="profRegPanel" class="hidden">
+      <h2>Register</h2>
+      <p class="sub">Create your player or team account. The Admin must approve it before you can play.</p>
+      <div id="regForm">
+        <label for="regName">Player or team name</label>
+        <input id="regName" maxlength="40" placeholder="e.g. Al-Huda Team" autocomplete="off">
+        <label for="regPass">Choose a password (at least 6 characters)</label>
+        <input id="regPass" type="password" placeholder="Password">
+        <label for="regPass2">Repeat password</label>
+        <input id="regPass2" type="password" placeholder="Repeat password">
+        <div class="err" id="regErr"></div>
+        <button class="primary-btn gold" id="regSubmitBtn">Send registration</button>
+      </div>
+      <div id="regDone" class="hidden">
+        <div class="live-note" style="background:#e9f6ec;border-color:#1e5b30;color:#1e5b30;">✅ Request sent! Your reference code is<br><span id="regCode" style="font-size:22px;letter-spacing:2px;"></span><br>Write it down. The Admin will review your request. Use "Check my registration" to see when you are approved.</div>
+      </div>
+      <button class="linkbtn" style="margin-top:12px;display:block;text-align:center;width:100%;" id="regBack">← Back to login</button>
+    </div>
+    <div id="profCheckPanel" class="hidden">
+      <h2>Check my registration</h2>
+      <p class="sub">Enter the reference code you were given and the password you chose.</p>
+      <label for="chkCode">Reference code</label>
+      <input id="chkCode" placeholder="REG-XXXXX" autocomplete="off">
+      <label for="chkPass">Password you chose</label>
+      <input id="chkPass" type="password" placeholder="Password">
+      <div class="err" id="chkErr"></div>
+      <div id="chkResult"></div>
+      <button class="primary-btn" id="chkBtn">Check status</button>
+      <button class="linkbtn" style="margin-top:12px;display:block;text-align:center;width:100%;" id="chkBack">← Back to login</button>
     </div>
     <div id="profPanel" class="hidden">
       <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;">
@@ -518,9 +552,11 @@ body:not([data-theme="light"]) .qtext,
   <!-- ADMIN DASHBOARD -->
   <section id="adminScreen" class="admin-wrap hidden">
     <div class="hint" id="syncStatus" style="text-align:left;margin-top:0;margin-bottom:10px;"></div>
+    <div class="live-note" id="reqBanner" style="display:none;cursor:pointer;text-align:left;"></div>
     <div class="live-note" id="recoveryWarn" style="display:none;text-align:left;">⚠️ No recovery code is set yet. Open Settings → Recovery Code so you can reset your login if you ever forget it.</div>
     <div class="tabs">
       <button class="tab active" data-tab="accounts">👥 Student IDs</button>
+      <button class="tab" data-tab="requests" id="tabRequests">📝 Requests</button>
       <button class="tab" data-tab="questions">❓ Questions</button>
       <button class="tab" data-tab="competition">🏆 Competition</button>
       <button class="tab" data-tab="scores">📊 Scores &amp; Rewards</button>
@@ -555,6 +591,17 @@ body:not([data-theme="light"]) .qtext,
       </div>
       <input type="file" id="adminPhotoFile" accept="image/*" class="hidden">
       <div id="accList"></div>
+    </div>
+
+    <div class="panel hidden" id="panel-requests">
+      <h3>Registration Requests</h3>
+      <p class="hint" style="margin-top:0;text-align:left;">Players who register from My Profile appear here. Check the name and the suggested ID (you can edit it), then approve or reject. Approving creates their account with the password they chose.</p>
+      <div class="err" id="reqMsg"></div>
+      <div id="reqList"></div>
+      <div class="row2" style="margin-top:12px;">
+        <button class="primary-btn ghost" id="reqApproveAll" style="margin-top:0;">✅ Approve all waiting</button>
+        <button class="primary-btn ghost" id="reqClearBtn" style="margin-top:0;">🧹 Clear decided</button>
+      </div>
     </div>
 
     <div class="panel hidden" id="panel-questions">
@@ -680,6 +727,10 @@ body:not([data-theme="light"]) .qtext,
       <input id="setAdminPass" type="password" placeholder="Leave blank to keep current">
       <div class="ok" id="settingsMsg"></div>
       <button class="primary-btn ghost" id="saveSettingsBtn">Save Admin Credentials</button>
+      <h3 style="margin-top:20px;">Player Registration</h3>
+      <p class="hint" style="margin-top:0;text-align:left;">When open, players can register from My Profile and you approve them under Requests. Close it when you do not want new sign-ups.</p>
+      <button class="primary-btn ghost" id="regToggleBtn">Registration</button>
+      <div class="err" id="regToggleMsg"></div>
       <h3 style="margin-top:20px;">Recovery Code</h3>
       <p class="hint" style="margin-top:0;text-align:left;">Set a secret recovery code. If you ever forget the admin login, <b>Forgot password?</b> on the Admin Login screen uses this code to reset it. Write the code down somewhere safe; it cannot be shown again. Saving a new code replaces the old one.</p>
       <label>Current admin password (to confirm)</label>
@@ -931,7 +982,7 @@ async function startFirebase(){
     fbState = 'failed'; fbErrorMsg = 'Init failed: ' + (e.message||e); updateNetStatus(); return;
   }
   SYNCED = true;
-  store = { adminUser:'admin', adminPass:'academy2024', accounts:[], questions:[], matches:[], competitions:[] };
+  store = { adminUser:'admin', adminPass:'academy2024', accounts:[], questions:[], matches:[], competitions:[], registrations:[] };
   firebase.auth().signInAnonymously().then(()=>{ authDone = true; initFirestoreSync(); }).catch(e=>{
     console.error('Firebase sign-in failed:', e);
     fbState = 'failed'; fbErrorMsg = 'Sign-in failed: ' + (e && (e.code||e.message) ? (e.code||e.message) : 'unknown error');
@@ -2163,12 +2214,13 @@ function loadStore(){
         try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){}
       }
       if(!s.competitions) s.competitions = [];
+  if(!s.registrations) s.registrations = [];
       return s;
     }
   }catch(e){}
   return {
     adminUser:'admin', adminPass:'academy2024', seedVersion:8,
-    accounts: [], questions: DEFAULT_QUESTIONS.slice(), matches: [], competitions: []
+    accounts: [], questions: DEFAULT_QUESTIONS.slice(), matches: [], competitions: [], registrations: []
   };
 }
 function saveStore(){
@@ -2177,7 +2229,7 @@ function saveStore(){
   catch(e){ console.error('saveStore failed:', e); return false; }
 }
 let store = SYNCED
-  ? { adminUser:'admin', adminPass:'academy2024', accounts:[], questions:[], matches:[], competitions:[] }
+  ? { adminUser:'admin', adminPass:'academy2024', accounts:[], questions:[], matches:[], competitions:[], registrations:[] }
   : loadStore();
 
 function loadLocalAudio(){ try{ const raw=localStorage.getItem(AUDIO_KEY); if(raw) return JSON.parse(raw); }catch(e){} return null; }
@@ -2263,6 +2315,8 @@ function initFirestoreSync(){
       store.adminUser = d.adminUser || store.adminUser;
       store.adminPass = d.adminPass || store.adminPass;
       store.recoveryHash = d.recoveryHash || '';
+      store.registrationOpen = d.registrationOpen !== false;
+      updateRegToggle();
     } else {
       FB.collection('settings').doc('admin').set({adminUser:'admin', adminPass:'academy2024'});
     }
@@ -2277,6 +2331,7 @@ function show(id){
   document.getElementById('homeBtn').classList.toggle('hidden', id==='homeScreen');
   if(id!=='gameScreen'){ stopProtection(); stopLive(); }
   if(id==='compScreen' || id==='adminScreen') ensureLiveListener(); else stopLiveListener();
+  if(id==='adminScreen') ensureRegListener(); else stopRegListener();
 }
 document.getElementById('homeBtn').onclick = ()=>show('homeScreen');
 document.getElementById('goStudent').onclick = ()=>{ document.getElementById('loginErr').textContent=''; show('loginScreen'); };
@@ -2312,7 +2367,7 @@ document.getElementById('adminLoginBtn').onclick = ()=>{
 /* ---------------- admin tabs ---------------- */
 function openAdminTab(tabName){
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x.dataset.tab===tabName));
-  ['accounts','questions','competition','scores','settings'].forEach(name=>{
+  ['accounts','requests','questions','competition','scores','settings'].forEach(name=>{
     document.getElementById('panel-'+name).classList.toggle('hidden', name!==tabName);
   });
 }
@@ -2320,6 +2375,7 @@ document.querySelectorAll('.tab').forEach(t=>{ t.onclick = ()=>openAdminTab(t.da
 
 function renderAdmin(){
   updateRecoveryWarn();
+  renderRequests(); updateRequestsBadge(); updateRegToggle();
   document.getElementById('syncStatus').textContent = fbState==='ready'
     ? '🔥 Connected — all devices using this app share this data live.'
     : FIREBASE_ENABLED
@@ -3296,7 +3352,7 @@ document.getElementById('resetAllBtn').onclick = async ()=>{
   if(!ok) return;
   if(SYNCED){
     try{
-      const cols = ['accounts','questions','matches','competitions','live'];
+      const cols = ['accounts','questions','matches','competitions','live','registrations'];
       for(const c of cols){
         const snap = await FB.collection(c).get();
         const batch = FB.batch();
@@ -3306,7 +3362,7 @@ document.getElementById('resetAllBtn').onclick = async ()=>{
       seededQuestions = false;
     }catch(e){ console.error(e); }
   } else {
-    store = {adminUser:'admin', adminPass:'academy2024', seedVersion:8, accounts:[], questions:DEFAULT_QUESTIONS.slice(), matches:[], competitions:[]};
+    store = {adminUser:'admin', adminPass:'academy2024', seedVersion:8, accounts:[], questions:DEFAULT_QUESTIONS.slice(), matches:[], competitions:[], registrations:[]};
     saveStore(); renderAdmin();
   }
 };
@@ -4332,7 +4388,7 @@ document.getElementById('matchCsvBtn').onclick = ()=>{
 
 
 /* ---------------- player photos & profile ---------------- */
-let adminPhotoTarget = null, profileAcc = null;
+let adminPhotoTarget = null, profileAcc = null, profView = 'login';
 function accountById(id){ return id ? store.accounts.find(a=>a.id===id) : null; }
 function avatarHTML(acc, size){
   size = size || 40;
@@ -4391,8 +4447,11 @@ document.getElementById('adminPhotoFile').onchange = async (e)=>{
 function renderProfile(){
   const a = profileAcc ? accountById(profileAcc) : null;
   if(profileAcc && !a) profileAcc = null;
-  document.getElementById('profLoginPanel').classList.toggle('hidden', !!a);
-  document.getElementById('profPanel').classList.toggle('hidden', !a);
+  const view = a ? 'profile' : ((profView==='register' || profView==='check') ? profView : 'login');
+  document.getElementById('profLoginPanel').classList.toggle('hidden', view!=='login');
+  document.getElementById('profRegPanel').classList.toggle('hidden', view!=='register');
+  document.getElementById('profCheckPanel').classList.toggle('hidden', view!=='check');
+  document.getElementById('profPanel').classList.toggle('hidden', view!=='profile');
   if(!a) return;
   document.getElementById('profAvatar').innerHTML = avatarHTML(a, 110);
   document.getElementById('profName').textContent = a.name;
@@ -4404,7 +4463,7 @@ function renderProfile(){
   renderProfileComps(a);
 }
 document.getElementById('goProfile').onclick = ()=>{
-  profileAcc = null; document.getElementById('profErr').textContent = ''; document.getElementById('profMsg').textContent = '';
+  profileAcc = null; profView = 'login'; document.getElementById('profErr').textContent = ''; document.getElementById('profMsg').textContent = '';
   renderProfile(); show('profileScreen');
 };
 document.getElementById('profLoginBtn').onclick = ()=>{
@@ -4528,6 +4587,230 @@ document.getElementById('rcSaveBtn').onclick = async ()=>{
   msg.style.color = '#1e5b30';
   msg.textContent = 'Recovery code saved. Write it down somewhere safe; it cannot be shown again.';
   updateRecoveryWarn();
+};
+
+/* ---------------- player self-registration with admin approval ---------------- */
+const REG_RATE_KEY = 'irfan_reg_rate_v1';
+let regUnsub = null;
+function regOpen(){ return store.registrationOpen !== false; }
+function newRegCode(){ return 'REG-' + randomPassword(5); }
+function regRecent(){ try{ return JSON.parse(localStorage.getItem(REG_RATE_KEY) || '[]').filter(t=>Date.now()-t<3600000); }catch(e){ return []; } }
+function regRateOk(){ return regRecent().length < 3; }
+function regRateMark(){ try{ const a = regRecent(); a.push(Date.now()); localStorage.setItem(REG_RATE_KEY, JSON.stringify(a)); }catch(e){} }
+function pendingList(){ return (store.registrations||[]).filter(r=>r.status==='pending').sort((a,b)=>a.requestedAt-b.requestedAt); }
+function nextFreeIds(count, prefix){
+  const taken = new Set(store.accounts.map(a=>a.id.toLowerCase())); const out = []; let n = 1;
+  while(out.length<count){ const id = prefix + String(n).padStart(3,'0'); n++; if(!taken.has(id.toLowerCase())){ out.push(id); taken.add(id.toLowerCase()); } }
+  return out;
+}
+async function submitRegistration(name, pass){
+  name = String(name).trim().replace(/\s+/g,' ');
+  const nameKey = name.toLowerCase();
+  if(!regOpen()) throw new Error('Registration is closed right now. Please ask the Admin.');
+  if(name.length<2 || name.length>40) throw new Error('Enter a name of 2 to 40 characters.');
+  if(String(pass).length<6) throw new Error('Your password must be at least 6 characters.');
+  if(store.accounts.some(a=>String(a.name).trim().toLowerCase()===nameKey)) throw new Error('A team or player with that name already exists.');
+  if(!regRateOk()) throw new Error('You have sent several requests recently. Please wait a while, or check the status of your earlier request.');
+  const base = { name, nameKey, pass:String(pass), status:'pending', requestedAt:Date.now() };
+  const dupMsg = 'A request with that name is already waiting for approval.';
+  let code = null;
+  if(SYNCED){
+    const q = await FB.collection('registrations').where('nameKey','==',nameKey).get();
+    if(q.docs.some(d=>d.data().status==='pending')) throw new Error(dupMsg);
+    for(let i=0; i<6 && !code; i++){
+      const c = newRegCode(); const ref = FB.collection('registrations').doc(c);
+      await FB.runTransaction(async tx=>{ const s = await tx.get(ref); if(s.exists) return; tx.set(ref, base); code = c; });
+    }
+    if(!code) throw new Error('Could not create a reference code. Please try again.');
+  } else {
+    if(store.registrations.some(r=>r.nameKey===nameKey && r.status==='pending')) throw new Error(dupMsg);
+    do{ code = newRegCode(); } while(store.registrations.some(r=>r.id===code));
+    store.registrations.push(Object.assign({id:code}, base)); saveStore();
+  }
+  regRateMark();
+  return code;
+}
+async function checkRegistration(codeIn, pass){
+  let code = String(codeIn||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(code && !/^REG-/.test(code)) code = 'REG-' + code;
+  if(!code || /[\/.#\[\]$]/.test(code)) return null;
+  let r = null;
+  if(SYNCED){ const s = await FB.collection('registrations').doc(code).get(); if(s.exists) r = Object.assign({id:code}, s.data()); }
+  else r = store.registrations.find(x=>x.id===code) || null;
+  return (r && r.pass===String(pass)) ? r : null;
+}
+async function approveRegistration(code, idIn){
+  const id = String(idIn||'').trim();
+  if(!id) throw new Error('Enter an ID for this player.');
+  if(/[\/\s]/.test(id) || id==='.' || id==='..') throw new Error('The ID cannot contain spaces or slashes.');
+  if(store.accounts.some(a=>a.id.toLowerCase()===id.toLowerCase())) throw new Error('The ID ' + id + ' is already taken. Choose another.');
+  if(SYNCED){
+    const rref = FB.collection('registrations').doc(code), aref = FB.collection('accounts').doc(id);
+    await FB.runTransaction(async tx=>{
+      const rs = await tx.get(rref); if(!rs.exists) throw new Error('That request no longer exists.');
+      const r = rs.data(); if(r.status!=='pending') throw new Error('This request was already decided.');
+      const as = await tx.get(aref); if(as.exists) throw new Error('The ID ' + id + ' is already taken. Choose another.');
+      tx.set(aref, {pass:r.pass, name:r.name, wins:0, matchesPlayed:0, rewards:[], photo:''});
+      tx.update(rref, {status:'approved', accountId:id, decidedAt:Date.now()});
+    });
+  } else {
+    const r = store.registrations.find(x=>x.id===code);
+    if(!r) throw new Error('That request no longer exists.');
+    if(r.status!=='pending') throw new Error('This request was already decided.');
+    store.accounts.push({id, pass:r.pass, name:r.name, wins:0, matchesPlayed:0, rewards:[], photo:''});
+    r.status = 'approved'; r.accountId = id; r.decidedAt = Date.now(); saveStore();
+  }
+}
+async function rejectRegistration(code, reason){
+  reason = String(reason||'').trim().slice(0,200);
+  if(SYNCED){
+    const rref = FB.collection('registrations').doc(code);
+    await FB.runTransaction(async tx=>{
+      const rs = await tx.get(rref); if(!rs.exists) throw new Error('That request no longer exists.');
+      if(rs.data().status!=='pending') throw new Error('This request was already decided.');
+      tx.update(rref, {status:'rejected', reason, decidedAt:Date.now()});
+    });
+  } else {
+    const r = store.registrations.find(x=>x.id===code);
+    if(!r) throw new Error('That request no longer exists.');
+    if(r.status!=='pending') throw new Error('This request was already decided.');
+    r.status = 'rejected'; r.reason = reason; r.decidedAt = Date.now(); saveStore();
+  }
+}
+async function approveAllRegistrations(){
+  const pend = pendingList(), ids = nextFreeIds(pend.length, 'IRFAN-'); let done = 0;
+  for(let i=0;i<pend.length;i++){ try{ await approveRegistration(pend[i].id, ids[i]); done++; }catch(e){ console.error(e); } }
+  return { done, total: pend.length };
+}
+async function clearDecidedRegistrations(){
+  const decided = (store.registrations||[]).filter(r=>r.status!=='pending');
+  if(SYNCED){
+    for(let i=0;i<decided.length;i+=400){
+      const b = FB.batch(); decided.slice(i,i+400).forEach(r=>b.delete(FB.collection('registrations').doc(r.id))); await b.commit();
+    }
+  } else { store.registrations = store.registrations.filter(r=>r.status==='pending'); saveStore(); }
+  return decided.length;
+}
+function ensureRegListener(){
+  if(!SYNCED || regUnsub) return;
+  regUnsub = FB.collection('registrations').onSnapshot(snap=>{
+    store.registrations = snap.docs.map(d=>Object.assign({id:d.id}, d.data()));
+    renderRequests(); updateRequestsBadge();
+  }, e=>console.error('registrations listener:', e));
+}
+function stopRegListener(){ if(regUnsub){ try{ regUnsub(); }catch(e){} regUnsub = null; } }
+function updateRequestsBadge(){
+  const n = pendingList().length;
+  const tab = document.getElementById('tabRequests'); if(tab) tab.textContent = '📝 Requests' + (n ? ' (' + n + ')' : '');
+  const b = document.getElementById('reqBanner');
+  if(b){ b.style.display = n ? 'block' : 'none'; b.textContent = '📝 ' + n + (n===1 ? ' registration request is' : ' registration requests are') + ' waiting for your approval. Tap to review.'; }
+}
+function updateRegToggle(){
+  const b = document.getElementById('regToggleBtn'); if(!b) return;
+  b.textContent = regOpen() ? '🟢 Registration is OPEN. Tap to close' : '🔴 Registration is CLOSED. Tap to open';
+}
+async function reqRun(fn, okText){
+  const msg = document.getElementById('reqMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  try{ await fn(); msg.style.color = '#1e5b30'; msg.textContent = okText; }
+  catch(e){ console.error(e); msg.textContent = e.message || 'Something went wrong.'; }
+  renderRequests(); updateRequestsBadge(); renderAccounts();
+}
+function renderRequests(){
+  const wrap = document.getElementById('reqList'); if(!wrap) return;
+  wrap.innerHTML = '';
+  const pend = pendingList(), ids = nextFreeIds(pend.length, 'IRFAN-');
+  const decided = (store.registrations||[]).filter(r=>r.status!=='pending').sort((a,b)=>(b.decidedAt||0)-(a.decidedAt||0));
+  if(!pend.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No requests are waiting.'; wrap.appendChild(e); }
+  pend.forEach((r,i)=>{
+    const d = document.createElement('div'); d.className = 'fx';
+    d.innerHTML = `<b>${escapeHtml(r.name)}</b><br><span class="st">Requested ${escapeHtml(formatSchedule(r.requestedAt))} · Ref ${escapeHtml(r.id)}</span>`;
+    const idIn = document.createElement('input'); idIn.value = ids[i]; idIn.style.marginTop = '8px';
+    const reason = document.createElement('input'); reason.placeholder = 'Reason if rejecting (optional)'; reason.style.marginTop = '6px';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+    const ap = document.createElement('button'); ap.className = 'small-btn'; ap.textContent = '✅ Approve';
+    ap.onclick = ()=>reqRun(()=>approveRegistration(r.id, idIn.value), 'Approved ' + r.name + '.');
+    const rj = document.createElement('button'); rj.className = 'del-btn'; rj.textContent = '❌ Reject';
+    rj.onclick = ()=>reqRun(()=>rejectRegistration(r.id, reason.value), 'Rejected ' + r.name + '.');
+    row.appendChild(ap); row.appendChild(rj);
+    d.appendChild(idIn); d.appendChild(reason); d.appendChild(row); wrap.appendChild(d);
+  });
+  decided.slice(0,30).forEach(r=>{
+    const d = document.createElement('div'); d.className = 'list-item';
+    d.innerHTML = `<div class="info"><b>${escapeHtml(r.name)}</b><br><span class="meta">${r.status==='approved' ? '✅ Approved as ' + escapeHtml(r.accountId||'') : '❌ Rejected' + (r.reason ? ': ' + escapeHtml(r.reason) : '')}</span></div>`;
+    wrap.appendChild(d);
+  });
+}
+document.getElementById('reqBanner').onclick = ()=>openAdminTab('requests');
+document.getElementById('reqApproveAll').onclick = async ()=>{
+  const msg = document.getElementById('reqMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  if(!pendingList().length){ msg.textContent = 'No requests are waiting.'; return; }
+  const r = await approveAllRegistrations();
+  msg.style.color = r.done===r.total ? '#1e5b30' : '#8a6d00'; msg.textContent = 'Approved ' + r.done + ' of ' + r.total + ' request(s).';
+  renderRequests(); updateRequestsBadge(); renderAccounts();
+};
+document.getElementById('reqClearBtn').onclick = ()=>reqRun(async ()=>{ await clearDecidedRegistrations(); }, 'Cleared the decided requests.');
+document.getElementById('regToggleBtn').onclick = async ()=>{
+  const msg = document.getElementById('regToggleMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  const next = !regOpen();
+  try{
+    if(SYNCED) await FB.collection('settings').doc('admin').set({registrationOpen:next}, {merge:true});
+    else { store.registrationOpen = next; saveStore(); }
+  }catch(e){ console.error(e); msg.textContent = 'Could not save — check your connection.'; return; }
+  store.registrationOpen = next; updateRegToggle();
+  msg.style.color = '#1e5b30'; msg.textContent = next ? 'Registration is now open.' : 'Registration is now closed.';
+};
+
+/* player side (My Profile) */
+function resetRegForm(){
+  ['regName','regPass','regPass2'].forEach(id=>{ document.getElementById(id).value = ''; });
+  document.getElementById('regErr').textContent = '';
+  document.getElementById('regForm').classList.remove('hidden'); document.getElementById('regDone').classList.add('hidden');
+}
+document.getElementById('profGoRegister').onclick = ()=>{ profView = 'register'; resetRegForm(); renderProfile(); };
+document.getElementById('profGoCheck').onclick = ()=>{
+  profView = 'check';
+  ['chkCode','chkPass'].forEach(id=>{ document.getElementById(id).value = ''; });
+  document.getElementById('chkErr').textContent = ''; document.getElementById('chkResult').innerHTML = '';
+  renderProfile();
+};
+document.getElementById('regBack').onclick = ()=>{ profView = 'login'; renderProfile(); };
+document.getElementById('chkBack').onclick = ()=>{ profView = 'login'; renderProfile(); };
+document.getElementById('regSubmitBtn').onclick = async ()=>{
+  const err = document.getElementById('regErr'); err.textContent = '';
+  if(fbState==='connecting'){ err.textContent = 'Connecting to the shared database — please wait a moment and try again.'; return; }
+  if(SYNCED && (!accountsLoaded || !settingsLoaded)){ err.textContent = 'Still loading — please try again in a moment.'; return; }
+  const name = document.getElementById('regName').value, p1 = document.getElementById('regPass').value, p2 = document.getElementById('regPass2').value;
+  if(!name.trim() || !p1){ err.textContent = 'Fill in your name and a password.'; return; }
+  if(p1!==p2){ err.textContent = 'The two passwords do not match.'; return; }
+  try{
+    const code = await submitRegistration(name, p1);
+    document.getElementById('regCode').textContent = code;
+    document.getElementById('regForm').classList.add('hidden'); document.getElementById('regDone').classList.remove('hidden');
+    ['regPass','regPass2'].forEach(id=>{ document.getElementById(id).value = ''; });
+  }catch(e){ console.error(e); err.textContent = e.message || 'Could not send your registration.'; }
+};
+document.getElementById('chkBtn').onclick = async ()=>{
+  const err = document.getElementById('chkErr'), res = document.getElementById('chkResult'); err.textContent = ''; res.innerHTML = '';
+  if(fbState==='connecting'){ err.textContent = 'Connecting to the shared database — please wait a moment and try again.'; return; }
+  const code = document.getElementById('chkCode').value, pass = document.getElementById('chkPass').value;
+  if(!code.trim() || !pass){ err.textContent = 'Enter your reference code and password.'; return; }
+  let r = null;
+  try{ r = await checkRegistration(code, pass); }catch(e){ console.error(e); err.textContent = 'Could not check right now — try again in a moment.'; return; }
+  if(!r){ err.textContent = 'No registration matches that reference code and password.'; return; }
+  const box = document.createElement('div'); box.className = 'live-note'; box.style.textAlign = 'left';
+  if(r.status==='pending'){ box.textContent = '⏳ Still waiting for the Admin to approve your registration.'; res.appendChild(box); }
+  else if(r.status==='approved'){
+    box.style.cssText += 'background:#e9f6ec;border-color:#1e5b30;color:#1e5b30;';
+    box.innerHTML = '✅ Approved! Your team ID is <b>' + escapeHtml(r.accountId) + '</b>. Log in with this ID and the password you chose.';
+    res.appendChild(box);
+    const go = document.createElement('button'); go.className = 'primary-btn gold'; go.textContent = 'Go to login';
+    go.onclick = ()=>{ profView = 'login'; document.getElementById('profId').value = r.accountId; renderProfile(); };
+    res.appendChild(go);
+  } else {
+    box.style.cssText += 'background:#fdecec;border-color:#a33;color:#a33;';
+    box.textContent = '❌ Your request was not approved.' + (r.reason ? ' Reason: ' + r.reason : '');
+    res.appendChild(box);
+  }
 };
 
 startFirebase();
