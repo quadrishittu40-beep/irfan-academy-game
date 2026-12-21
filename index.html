@@ -277,6 +277,8 @@
   .stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;}
   .stat b{display:block;font-size:22px;color:var(--green);}
   .stat span{font-size:11px;color:#8a8a7c;}
+  .home-banner{max-width:460px;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--gold);background:#0b3d2e;color:#f1e9c4;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  .hb-text{font-family:'Amiri',serif;font-weight:700;font-size:16.5px;line-height:1.3;flex:1;min-width:180px;}
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       --cream:#12180f; --ink:#eae6d8; --line:#33402c;
@@ -334,6 +336,10 @@ body:not([data-theme="light"]) .qtext,
       <h1>Knowledge Tug of War</h1>
       <p>"Know me before you worship me" · Est. 2024</p>
     </div>
+    <div class="home-banner" id="homeBanner" style="display:none;">
+      <div class="hb-text" id="homeBannerText"></div>
+      <button type="button" class="small-btn" id="homeBannerBtn">📝 Register / My Profile</button>
+    </div>
     <div id="netStatus" class="hint" style="max-width:460px;margin:0 0 14px;"></div>
     <div class="choice-row">
       <div class="choice-card" id="goStudent">
@@ -381,6 +387,8 @@ body:not([data-theme="light"]) .qtext,
       <div id="regForm">
         <label for="regName">Player or team name</label>
         <input id="regName" maxlength="40" placeholder="e.g. Al-Huda Team" autocomplete="off">
+        <label for="regAge">Your age</label>
+        <input id="regAge" type="number" min="4" max="99" inputmode="numeric" placeholder="e.g. 11">
         <label for="regPass">Choose a password (at least 6 characters)</label>
         <input id="regPass" type="password" placeholder="Password">
         <label for="regPass2">Repeat password</label>
@@ -410,12 +418,18 @@ body:not([data-theme="light"]) .qtext,
         <div id="profAvatar"></div>
         <h2 id="profName" style="margin:8px 0 0;"></h2>
         <div class="sub" id="profIdTxt" style="margin:0;"></div>
+        <div class="sub" id="profAgeTxt" style="margin:0;"></div>
       </div>
       <div class="row2" style="margin-top:14px;">
         <div class="stat"><b id="profWins">0</b><span>Wins</span></div>
         <div class="stat"><b id="profPlayed">0</b><span>Matches played</span></div>
       </div>
       <div id="profRewards" style="margin-top:10px;text-align:center;"></div>
+      <div id="profAgeBox" class="hidden" style="margin-top:12px;">
+        <label for="profAgeIn">Your age (needed for age-group competitions)</label>
+        <div style="display:flex;gap:8px;"><input id="profAgeIn" type="number" min="4" max="99" inputmode="numeric" placeholder="e.g. 11"><button class="small-btn" id="profAgeBtn">Save</button></div>
+        <div class="err" id="profAgeMsg"></div>
+      </div>
       <h3 style="margin:18px 0 8px;font-size:16px;">🏆 Competitions</h3>
       <div id="profComps"></div>
       <div class="err" id="profCompMsg" style="text-align:center;"></div>
@@ -466,6 +480,7 @@ body:not([data-theme="light"]) .qtext,
       <button type="button" class="subject-btn" data-subject="tajwid">🎙️ Tajwīd</button>
       <button type="button" class="subject-btn" data-subject="mirath">⚖️ Mīrath</button>
       <button type="button" class="subject-btn" data-subject="adab">🤝 Adab</button>
+      <button type="button" class="subject-btn" data-subject="ramadan">🌙 Ramadan</button>
     </div>
     <div id="friendlyLevelWrap">
       <label>Difficulty</label>
@@ -627,6 +642,7 @@ body:not([data-theme="light"]) .qtext,
         <option value="tajwid">Tajwīd</option>
         <option value="mirath">Mīrath</option>
         <option value="adab">Adab</option>
+        <option value="ramadan">Ramadan</option>
       </select>
       <div class="err" id="qErr"></div>
       <button class="primary-btn gold" id="addQBtn">Add Question</button>
@@ -642,6 +658,7 @@ body:not([data-theme="light"]) .qtext,
           <option value="tajwid">Tajwīd</option>
           <option value="mirath">Mīrath</option>
           <option value="adab">Adab</option>
+          <option value="ramadan">Ramadan</option>
         </select>
         <select id="qFilterLevel">
           <option value="">All levels</option>
@@ -677,6 +694,7 @@ body:not([data-theme="light"]) .qtext,
       <button type="button" class="subject-btn" data-subject="tajwid">🎙️ Tajwīd</button>
       <button type="button" class="subject-btn" data-subject="mirath">⚖️ Mīrath</button>
       <button type="button" class="subject-btn" data-subject="adab">🤝 Adab</button>
+      <button type="button" class="subject-btn" data-subject="ramadan">🌙 Ramadan</button>
       </div>
       <div id="compLevelWrap">
         <label>Difficulty</label>
@@ -689,6 +707,11 @@ body:not([data-theme="light"]) .qtext,
       <div id="compMaxWrap" class="hidden">
         <label>Maximum teams (2 to 16)</label>
         <input id="compMax" type="number" min="2" max="16" value="16">
+      </div>
+      <label>Age limits (optional)</label>
+      <div class="row2">
+        <input id="compAgeMin" type="number" min="4" max="99" inputmode="numeric" placeholder="Youngest age">
+        <input id="compAgeMax" type="number" min="4" max="99" inputmode="numeric" placeholder="Oldest age">
       </div>
       <label id="compPickLabel">Select the teams (2 to 16)</label>
       <div id="compTeamPick"></div>
@@ -727,6 +750,11 @@ body:not([data-theme="light"]) .qtext,
       <input id="setAdminPass" type="password" placeholder="Leave blank to keep current">
       <div class="ok" id="settingsMsg"></div>
       <button class="primary-btn ghost" id="saveSettingsBtn">Save Admin Credentials</button>
+      <h3 style="margin-top:20px;">Home Banner</h3>
+      <p class="hint" style="margin-top:0;text-align:left;">A short message at the top of the home screen, with a button that opens My Profile (where players register). Leave it empty to hide it.</p>
+      <input id="bannerInput" maxlength="90" placeholder="e.g. 🌙 Ramadan Islamic Quiz Challenge 2027 · Registration is open!">
+      <button class="primary-btn ghost" id="bannerSaveBtn">Save Banner</button>
+      <div class="err" id="bannerMsg"></div>
       <h3 style="margin-top:20px;">Player Registration</h3>
       <p class="hint" style="margin-top:0;text-align:left;">When open, players can register from My Profile and you approve them under Requests. Close it when you do not want new sign-ups.</p>
       <button class="primary-btn ghost" id="regToggleBtn">Registration</button>
@@ -853,6 +881,7 @@ body:not([data-theme="light"]) .qtext,
       <option value="tajwid">Tajwīd</option>
       <option value="mirath">Mīrath</option>
       <option value="adab">Adab</option>
+      <option value="ramadan">Ramadan</option>
     </select>
     <div class="err" id="eqErr"></div>
     <div style="display:flex;gap:8px;margin-top:14px;">
@@ -914,6 +943,7 @@ const FIREBASE_CONFIG = {
 };
 const FIREBASE_ENABLED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('YOUR_') !== 0);
 let FB = null, SYNCED = false, accountsLoaded = false, questionsLoaded = false, settingsLoaded = false, seededQuestions = false, topUpChecked = false;
+let adminSyncOn = false, liveWanted = false, liveListenerCompId = null, bankTimer = null, bankPublishing = false;
 let fbErrorMsg = '', authDone = false;
 let fbState = FIREBASE_ENABLED ? 'connecting' : 'off'; // 'off' | 'connecting' | 'ready' | 'failed'
 
@@ -2192,12 +2222,283 @@ const SUBJECT_ADAB_R4 = [
 ];
 DEFAULT_QUESTIONS.push(...SUBJECT_ADAB_R4);
 
+const SUBJECT_RAMADAN = [
+  {q:'Which month of the Islamic calendar is Ramadan?', o:["The tenth month","The twelfth month","The seventh month","The ninth month"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Fasting in Ramadan is which pillar of Islam, in the usual order of the five pillars?', o:["The fifth pillar","The second pillar","The third pillar","The fourth pillar"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In which Surah does Allah say that fasting has been prescribed for the believers?', o:["Sūrat Āl 'Imrān","Sūrat al-Baqarah","Sūrat an-Nisā'","Sūrat al-Mā'idah"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'According to the Qur\'an, in which month was the Qur\'an revealed?', o:["Shawwāl","Rajab","Ramadan","Dhul-Ḥijjah"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What does the Qur\'an say is the aim of fasting?', o:["That you may attain taqwā (God-consciousness)","That you may travel safely","That you may avoid all work","That you may become wealthy"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the Arabic word for fasting?', o:["Ṣalāh","Zakāh","Ḥajj","Ṣawm (Ṣiyām)"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the pre-dawn meal before fasting called?', o:["'Aqīqah","Iftār","Suḥūr","Walīmah"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the meal that breaks the fast at sunset called?', o:["Ḍiyāfah","Iftār","Suḥūr","Qurbān"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'When does the daily fast begin?', o:["At true dawn (Fajr)","At midnight","At midday (Ẓuhr)","At sunrise"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'When does the daily fast end?', o:["At sunrise","At midday","At sunset (Maghrib)","At 'Ishā'"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) prefer to break his fast with?', o:["Milk only","Fresh dates, or dry dates, or water","A full meal of meat","Sweet drinks only"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What are the special night prayers prayed in Ramadan called?', o:["Tarāwīḥ","Istikhārah","Ḍuḥā","Janāzah"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is it called to stay in the mosque for worship, especially in the last ten days of Ramadan?', o:["Ḥajj","'Umrah","Ṭawāf","I'tikāf"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which night is described in the Qur\'an as better than a thousand months?', o:["Laylat al-Qadr","Laylat al-Mabīt","Laylat al-Barā'ah","Laylat al-Isrā'"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which Surah of the Qur\'an is named after the Night of Power?', o:["Sūrat ad-Dukhān","Sūrat al-Layl","Sūrat al-Fajr","Sūrat al-Qadr"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In which nights of Ramadan is Laylat al-Qadr especially sought, according to the Prophet (SAW)?', o:["The first three nights","The odd nights of the last ten days","Only the 15th night","Only the 30th night"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What charity must be given at the end of Ramadan?', o:["Fidyah","Zakāt al-Fiṭr","Hady","Zakāt al-Māl"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'When should Zakāt al-Fiṭr be given at the latest?', o:["At the end of Shawwāl","After the Eid prayer is best","At the start of Rajab","Before the Eid prayer"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which Eid follows the month of Ramadan?', o:["Eid al-Hijrah","Eid al-Qur'ān","Eid al-Aḍḥā","Eid al-Fiṭr"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'On which date is Eid al-Fiṭr celebrated?', o:["27th Rajab","1st Muḥarram","1st Shawwāl","10th Dhul-Ḥijjah"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'If someone eats or drinks by forgetfulness while fasting, what is the ruling?', o:["The fast is broken and must be repeated","The fast remains valid","They must fast two months","They must free a slave"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which of these breaks the fast?', o:["Smelling a rose","Having a bath","Swallowing one's own saliva","Deliberately eating or drinking"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Who is permitted to delay fasting and make it up later?', o:["A traveller and a sick person","A student during exams","Anyone who is busy","A healthy resident"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the term for making up missed fasting days later?', o:["Fidyah","Kaffārah","Nadhr","Qaḍā'"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What may a person who is too old to fast do instead, according to scholars?', o:["Make up the fast in the next year","Fast on someone else's behalf","Pay a fine to the court","Feed a poor person for each missed day"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'A woman in her menstrual period during Ramadan should:', o:["Not fast, and make up the days later","Fast anyway","Pay fidyah only and never make up","Fast and not make up"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the expiation for deliberately breaking a Ramadan fast by intercourse, if one cannot free a slave?', o:["Fast two consecutive months","Give one dirham","Fast three days","Pray two rak'ahs"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How many days of Shawwāl are recommended to fast after Ramadan?', o:["Six days","Ten days","Fifteen days","Three days"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about fasting Ramadan and then six days of Shawwāl?', o:["It is like fasting the whole year","It cancels all debts","It is only for the scholars","It replaces Ḥajj"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In which battle, fought in Ramadan in 2 AH, did the Muslims gain a decisive victory?', o:["The Battle of Khaybar","The Battle of Badr","The Battle of Ḥunayn","The Battle of Uḥud"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which great event took place in Ramadan in 8 AH?', o:["The Conquest of Makkah","The Treaty of Ḥudaybiyyah","The Hijrah to Madīnah","The Battle of the Trench"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'When was fasting in Ramadan made obligatory?', o:["In the sixth year after the Hijrah","In the tenth year after the Hijrah","In the second year after the Hijrah","Before the Hijrah"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Where did the Prophet (SAW) receive the first revelation?', o:["Mount 'Arafah","Masjid al-Ḥarām","Cave Ḥirā'","Cave Thawr"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What was the first word revealed of the Qur\'an?', o:["Iqra' (Read)","Bismillāh","Qul (Say)","Yā ayyuhal-Muddaththir"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which angel reviewed the Qur\'an with the Prophet (SAW) every night of Ramadan?', o:["Jibrīl","Mālik","Isrāfīl","Mīkā'īl"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In which month was the Prophet (SAW) the most generous, even more than the blowing wind?', o:["Shawwāl","Ramadan","Rabī' al-Awwal","Dhul-Qa'dah"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the name of the gate of Paradise for those who fast?', o:["Ar-Rayyān","Bāb at-Tawbah","Al-Firdaws","Bāb al-Jihād"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say fasting is for the believer against sin?', o:["A crown","A shield (junnah)","A sword","A bridge"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What happens to the gates of Paradise and Hell in Ramadan, according to the Hadith?', o:["Both are opened","The gates of Paradise are opened and the gates of Hell are closed","Both are closed","Only the gates of Hell are opened"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What happens to the devils in Ramadan, according to a well-known Hadith?', o:["They are destroyed","They are chained","They disappear permanently","They are sent to earth in large numbers"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which name of Allah is mentioned in the du\'ā\' taught to \'Ā\'ishah (RA) for Laylat al-Qadr?', o:["Ar-Razzāq (the Provider)","Al-Qahhār (the Subduer)","Al-'Afuww (the Pardoner)","Al-Jabbār (the Compeller)"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the reward for giving a fasting person food to break his fast?', o:["A reward like his, without reducing the fasting person's reward","Nothing, because it is a duty","Only the reward of one dirham","Double the fasting person's reward, taken from him"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about one who prays at night in Ramadan with faith and hoping for reward?', o:["His previous sins are forgiven","He no longer needs to fast","He will never be tested","He is exempt from Ḥajj"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which Caliph gathered the people to pray Tarāwīḥ behind one imām?', o:["'Umar ibn al-Khaṭṭāb (RA)","'Alī (RA)","'Uthmān (RA)","Abū Bakr (RA)"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Who did \'Umar (RA) appoint to lead the people in Tarāwīḥ?', o:["Ubayy ibn Ka'b (RA)","Zayd ibn Thābit (RA)","Abū Hurayrah (RA)","Ibn Mas'ūd (RA)"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What does the word Tarāwīḥ mean?', o:["Rewards","Light","Rests (pauses between sets of rak'ahs)","Fasting"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'According to \'Ā\'ishah (RA), how many rak\'ahs, including Witr, did the Prophet (SAW) pray at night in Ramadan and outside it?', o:["Twenty-three","Thirty","Five","Eleven"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the odd-numbered night prayer prayed after \'Ishā\' called?', o:["Ḍuḥā","Istisqā'","Witr","Janāzah"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) do in the last ten nights of Ramadan?', o:["He rested more than usual","He travelled for trade","He stayed up in worship and woke his family","He stopped teaching"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'For how many days did the Prophet (SAW) make i\'tikāf in the year he passed away?', o:["Ten days","Thirty days","Five days","Twenty days"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What should a fasting person say if someone insults or fights him?', o:["I am fasting","I will take revenge","I am hungry","I am tired"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about a fasting person who does not give up false speech and acting on it?', o:["His fast is doubled","His fast is perfect","Allah has no need of his giving up food and drink","He is rewarded as normal"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'The Prophet (SAW) said the breath of a fasting person is better with Allah than the fragrance of:', o:["Incense","Musk","Rose water","Perfume oil"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What are the two joys of the fasting person, according to the Hadith?', o:["When he breaks his fast and when he meets his Lord","When he eats and when he sleeps","When he prays and when he reads","When the month starts and when it ends"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which two things will intercede for a servant on the Day of Judgment, according to a Hadith?', o:["Prayer and sleep","Knowledge and travel","Fasting and the Qur'an","Wealth and children"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about hastening to break the fast?', o:["People remain in good as long as they hasten to break the fast","Break it only after eating suḥūr again","Break it only after Tarāwīḥ","Delay it until nightfall"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about suḥūr?', o:["It is only for the sick","There is barakah (blessing) in it","It is forbidden","It is only for travellers"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) teach about the crescent for starting and ending Ramadan?', o:["Start according to the first day of the year","Guess by the weather","Always fast thirty days regardless","Fast when you see it and break the fast when you see it"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'If the crescent cannot be seen because of clouds, what did the Prophet (SAW) advise?', o:["Complete Sha'bān as thirty days","Start Ramadan anyway","Wait until Shawwāl","Fast only half of Ramadan"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How many days can an Islamic month have?', o:["Always twenty-eight","Thirty-one","Twenty-nine or thirty","Always thirty"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which month comes just before Ramadan?', o:["Ṣafar","Rajab","Shawwāl","Sha'bān"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which month comes just after Ramadan?', o:["Muḥarram","Shawwāl","Sha'bān","Dhul-Qa'dah"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In which Surah does Allah permit eating and drinking until the white thread of dawn is distinct from the black thread?', o:["Sūrat al-Kawthar","Sūrat al-Fīl","Sūrat al-Anfāl","Sūrat al-Baqarah"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the ruling on fasting on the day of Eid al-Fiṭr?', o:["It is obligatory","It is recommended","It is only disliked","It is forbidden"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How is the Eid prayer performed?', o:["One rak'ah with two khuṭbahs","Two rak'ahs without adhān or iqāmah","Three rak'ahs with iqāmah","Four rak'ahs with adhān"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What was the Prophet\'s (SAW) practice before going out for the Eid al-Fiṭr prayer?', o:["He ate a large meal","He fasted until after the prayer","He ate some dates","He slept until noon"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) do about the route on Eid?', o:["He went only in the evening","He went by one route and returned by another","He only rode","He always used the same route"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What Eid greeting did the Companions use?', o:["Ṣabāḥ al-khayr","Allāhu a'lam","Taqabbalallāhu minnā wa minkum","Ḥasbunallāh"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How much food is the Zakāt al-Fiṭr for each person, according to the Hadith?', o:["One sack","One ṣā'","One camel","One kilogram of gold"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is one purpose of Zakāt al-Fiṭr mentioned in a Hadith?', o:["To replace the daily prayers","To pay for the Eid prayer ground","To replace Zakāt al-Māl","To purify the fasting person from idle talk and to feed the poor"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'To whom is Zakāt al-Fiṭr mainly given?', o:["Wealthy relatives","Government officials","Travelling merchants","The poor and needy"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Can Zakāt al-Fiṭr be given a day or two before Eid?', o:["No, only on Eid morning","No, only after the Eid prayer","Yes","No, only in Shawwāl"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'When must the intention (niyyah) for an obligatory fast be made, according to the Hadith?', o:["Before dawn","It is not needed","After sunset","Only at Iftār"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Does swallowing one\'s own saliva break the fast?', o:["Yes","Only in the morning","No","Only after Ẓuhr"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the ruling if someone vomits without wanting to while fasting, according to the majority?', o:["The fast is broken","The fast is not broken","They must free a slave","They must restart the month"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the crescent moon sighted at the start of an Islamic month called?', o:["Najm","Hilāl","Shams","Badr"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is a common explanation of the meaning of the word Ramadan?', o:["Harvest","Mercy","Intense heat or dryness","Moonlight"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What does Laylat al-Qadr mean?', o:["The Night of Decree (or Power)","The Night of Rest","The Night of Wealth","The Night of Travel"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How many verses does Sūrat al-Qadr have?', o:["Five","Fifteen","Three","Ten"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'According to Sūrat al-Qadr, who descend on the Night of Decree?', o:["Only the prophets","The people of Paradise","The angels and the Rūḥ (Spirit)","Only the jinn"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'The Prophet (SAW) said that \'Umrah in Ramadan is equal in reward to:', o:["A year of fasting","Ḥajj","Ṣalāt al-Jumu'ah","Zakāt"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Whose adhān before Fajr, in the Prophet\'s time, was a signal for the pre-dawn meal?', o:["Abū Hurayrah (RA)","Salmān (RA)","Anas (RA)","Bilāl (RA)"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Who gave the second adhān at Fajr in the Prophet\'s time, announcing the true dawn?', o:["Bilāl (RA)","Abū Dharr (RA)","Khālid ibn al-Walīd (RA)","'Abdullāh ibn Umm Maktūm (RA)"], a:3, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What did the Prophet (SAW) say about filling the stomach?', o:["Never eat after Maghrib","The son of Ādam fills no vessel worse than his stomach","Fullness increases worship","Eating more brings barakah"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is Qiyām al-Layl?', o:["Reading Qur'an only","Standing in prayer at night","Fasting during the day","Giving charity at night"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'In a Hadith, Ramadan is called the month of:', o:["Trade","Ṣabr (patience)","Travel","Sacrifice"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What happens to a Muslim who fasts Ramadan out of faith and seeking reward, according to the Hadith?', o:["His past sins are forgiven","He becomes a scholar","He may skip his prayers","He is exempt from Zakāt"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which statement from Allah about fasting is found in a Hadith Qudsī?', o:["Actions are by intentions","The best of you learn the Qur'an","Fasting is for Me and I reward for it","Cleanliness is half of faith"], a:2, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What are the last ten days of Ramadan called in Arabic?', o:["Al-'Ashr al-Awākhir","Ayyām al-Ḥajj","Al-Ayyām al-Bīḍ","Ayyām at-Tashrīq"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Where did the Prophet (SAW) usually pray the Eid prayers?', o:["Only at home","In an open prayer ground (muṣallā)","Only inside Masjid al-Ḥarām","Only at the Ka'bah"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Did women attend the Eid prayer in the time of the Prophet (SAW)?', o:["No, never","Yes, they were encouraged to attend","Only with written permission","Only the elderly men did"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Many Muslims try to complete the Qur\'an in Ramadan. How many Juz\' must they read each day to finish in thirty days?', o:["Two","One","Three","Half of one"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'How many Juz\' (parts) is the Qur\'an divided into?', o:["Thirty","Twenty","Forty","Sixty"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is a khatm of the Qur\'an?', o:["Completing the recitation of the whole Qur'an","Writing it by hand","Memorising one verse","Translating it"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'Which is the longest Surah of the Qur\'an, often recited in Ramadan?', o:["Sūrat al-Baqarah","Sūrat an-Nisā'","Sūrat al-A'rāf","Sūrat al-Mā'idah"], a:0, def:true, level:'beginner', subject:'ramadan'},
+  {q:'What is the meaning of Iftār?', o:["Starting the fast","Breaking the fast","Night prayer","Giving charity"], a:1, def:true, level:'beginner', subject:'ramadan'},
+  {q:'It is permitted for a husband and wife to be together during the night of fasting, according to which Surah?', o:["Sūrat al-Aḥzāb","Sūrat an-Nūr","Sūrat al-Ḥujurāt","Sūrat al-Baqarah"], a:3, def:true, level:'beginner', subject:'ramadan'},
+];
+DEFAULT_QUESTIONS.push(...SUBJECT_RAMADAN);
+
+const SUBJECT_ADVANCED = [
+  {q:'The Second Pledge of \'Aqabah was taken by about how many people from Madīnah?', o:["Twelve","About seventy-three","Three hundred","Five"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion was sent to Madīnah before the Hijrah to teach the new Muslims?', o:["Zayd ibn Ḥārithah (RA)","Bilāl ibn Rabāḥ (RA)","Abū Dharr (RA)","Muṣ'ab ibn 'Umayr (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which tribe of Madīnah was led by Sa\'d ibn Mu\'ādh (RA)?', o:["Quraysh","The Khazraj","The Aws","Banū Hāshim"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Which tribe was dealt with after the Battle of the Trench for breaking its agreement?', o:["Banū Qaynuqā'","Banū Tamīm","Banū Asad","Banū Qurayẓah"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'In which year after the Hijrah was Khaybar conquered?', o:["7 AH","5 AH","9 AH","3 AH"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Who was the first commander appointed by the Prophet (SAW) for the Battle of Mu\'tah?', o:["'Alī ibn Abī Ṭālib (RA)","Khālid ibn al-Walīd (RA)","Ja'far ibn Abī Ṭālib (RA)","Zayd ibn Ḥārithah (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Roughly how many battles did the Prophet (SAW) lead himself?', o:["About ten","About twenty-seven","About five","About fifty"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is an expedition sent by the Prophet (SAW) that he did not lead himself called?', o:["Bay'ah","Sariyyah","Hijrah","Ghazwah"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is the year 9 AH known as?', o:["The Year of Ashes","The Year of Sorrow","The Year of Delegations","The Year of the Elephant"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Who led the Ḥajj of 9 AH?', o:["The Prophet (SAW)","Abū Bakr (RA)","'Umar (RA)","'Alī (RA)"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion is known as \'Asadullāh\' (the Lion of Allah), killed at Uḥud?', o:["Sa'd ibn Mu'ādh (RA)","Khālid ibn al-Walīd (RA)","'Umar ibn al-Khaṭṭāb (RA)","Ḥamzah ibn 'Abdil-Muṭṭalib (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'During which Caliph\'s rule did the famine known as \'Ām ar-Ramādah (the Year of Ashes) occur?', o:["Abū Bakr (RA)","'Uthmān (RA)","'Alī (RA)","'Umar ibn al-Khaṭṭāb (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which wife of the Prophet (SAW) was the daughter of Abū Sufyān?', o:["Umm Ḥabībah (RA)","Zaynab bint Jaḥsh (RA)","Sawdah (RA)","Ḥafṣah (RA)"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Who wrote one of the earliest biographies of the Prophet (SAW), later edited by Ibn Hishām?', o:["Imām Mālik","Ibn Isḥāq","Imām al-Bukhārī","Ibn Kathīr"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which false prophet was killed at the Battle of Yamāmah?', o:["Ṭulayḥah","Al-Aswad al-'Ansī","Musaylimah al-Kadhdhāb","Sajāḥ"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'In which month and year of the Hijrah did the Battle of Uḥud take place?', o:["Shawwāl, 3 AH","Dhul-Qa'dah, 6 AH","Ramaḍān, 2 AH","Rajab, 9 AH"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Which other name is given to the Battle of the Trench?', o:["Al-Aḥzāb (the Confederates)","Al-Fatḥ","Al-Anfāl","Al-Ḥashr"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'The Farewell Sermon of the Prophet (SAW) was delivered in which place?', o:["Minā","Madīnah","'Arafah","Muzdalifah"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What was the sword of \'Alī (RA) famously called?', o:["Al-Qaḍīb","Al-Battār","Al-Ma'thūr","Dhul-Fiqār"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is the Charter of Madīnah (Ṣaḥīfat al-Madīnah)?', o:["A document setting out the rights and duties of Muslims, Jews and others in Madīnah","A letter to the Byzantine Emperor","The first copy of the Qur'an","A list of the Companions of Badr"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Which two clans of Madīnah are collectively known as the Anṣār?', o:["Quraysh and Thaqīf","Banū Hāshim and Banū Umayyah","Al-Aws and Al-Khazraj","Ghaṭafān and Hawāzin"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion was sent to Yemen as a judge and teacher?', o:["Anas ibn Mālik (RA)","Abū Dharr (RA)","Mu'ādh ibn Jabal (RA)","Ibn 'Abbās (RA)"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion\'s advice led to the digging of the trench around Madīnah?', o:["Khālid ibn al-Walīd (RA)","Salmān al-Fārisī (RA)","Abū Bakr (RA)","Bilāl (RA)"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'About how many Companions are reported to have joined the Prophet (SAW) at the Farewell Ḥajj?', o:["About 3,000","About 100,000 or more","About 700","About 313"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many Surahs of the Qur\'an are generally counted as Makkī?', o:["About 50","About 86","About 28","About 100"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many Surahs of the Qur\'an are generally counted as Madanī?', o:["About 60","About 86","About 28","About 10"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is the longest verse of the Qur\'an, about debt contracts, called?', o:["Āyat an-Nūr","Āyat al-Ḥijāb","Āyat al-Kursī","Āyat ad-Dayn"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which Surah foretells a Byzantine victory?', o:["Sūrat Quraysh","Sūrat al-Fīl","Sūrat al-Anfāl","Sūrat ar-Rūm"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which Surah mentions honey as a healing for people?', o:["Sūrat an-Naḥl","Sūrat an-Naml","Sūrat al-Insān","Sūrat al-Ḥadīd"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What does Asbāb an-Nuzūl mean?', o:["The names of the Angels","The rules of recitation","The occasions or reasons for the revelation of verses","The order of the Surahs"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Naskh in the sciences of the Qur\'an?', o:["Writing the Qur'an in calligraphy","Translation of the Qur'an","Abrogation: a later ruling replacing an earlier one","Memorisation of the Qur'an"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'The seven well-known modes of recitation are called:', o:["Al-Ḥurūf al-Muqaṭṭa'ah","Al-Qirā'āt as-Sab'","Aṣ-Ṣiḥāḥ as-Sittah","Al-Mathānī"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which recitation is the most widely used in the world today?', o:["Warsh 'an Nāfi'","Qālūn 'an Nāfi'","Ad-Dūrī 'an Abī 'Amr","Ḥafṣ 'an 'Āṣim"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which recitation is common in North and West Africa?', o:["Khalaf 'an Ḥamzah","Ḥafṣ 'an 'Āṣim","Warsh 'an Nāfi'","Shu'bah 'an 'Āṣim"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'In Ḥadīth science, what is the Isnād?', o:["The grading of the Ḥadīth","The book of the Ḥadīth","The text of the Ḥadīth","The chain of narrators"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'In Ḥadīth science, what is the Matn?', o:["The name of the narrator","The chain of narrators","The collection it is found in","The text of the Ḥadīth"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is a weak Ḥadīth called?', o:["Ḥasan","Ṣaḥīḥ","Mutawātir","Ḍa'īf"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion narrated the greatest number of Ḥadīth?', o:["Ibn 'Umar (RA)","Anas ibn Mālik (RA)","'Ā'ishah (RA)","Abū Hurayrah (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'After the Battle of Yamāmah, who first suggested to Abū Bakr (RA) that the Qur\'an be compiled in one book?', o:["Zayd ibn Thābit (RA)","'Alī (RA)","'Uthmān (RA)","'Umar ibn al-Khaṭṭāb (RA)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which Caliph had several copies of one standard Muṣḥaf made and sent to the main cities?', o:["Abū Bakr (RA)","'Uthmān ibn 'Affān (RA)","'Alī (RA)","'Umar (RA)"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which Companion is known as the Prophet\'s (SAW) scribe who gathered the Qur\'an under Abū Bakr (RA)?', o:["Ibn Mas'ūd (RA)","Ubayy ibn Ka'b (RA)","Zayd ibn Thābit (RA)","Mu'āwiyah (RA)"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is a Ḥadīth Qudsī?', o:["The Prophet's (SAW) report of words from Allah, not part of the Qur'an","A verse of the Qur'an","A saying of a Companion","A made-up saying"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'How many rak\'ahs of Sunnah Mu\'akkadah accompany the five daily prayers, according to the well-known Ḥadīth of Umm Ḥabībah (RA)?', o:["Twelve","Eight","Fifteen","Ten"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'In Ḥanafī terminology, what is a binding duty slightly below Farḍ called?', o:["Mubāḥ","Mandūb","Wājib","Makrūh"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is \'Azīmah in fiqh?', o:["A concession because of hardship","A recommended act","An innovation in worship","The original ruling"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is Rukhṣah in fiqh?', o:["A communal duty","A forbidden act","The original ruling","A concession granted because of hardship"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which kind of liquid cannot be used for Wuḍū\' or Ghusl because it is a mixture?', o:["Rain water","Sea water","Fruit juice (Mā' Muqayyad)","River water"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Minor impurity requiring Wuḍū\' is called:', o:["Nifās","Janābah","Ḥadath Akbar","Ḥadath Aṣghar"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Major impurity requiring Ghusl is called:', o:["Ḥadath Aṣghar","Ḥadath Akbar","Ṭahārah","Istinjā'"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Does a menstruating woman make up the prayers she missed during her period?', o:["Yes, only Fajr","No, but she makes up missed fasts","No, and she does not make up fasts either","Yes, all of them"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many extra takbīrs are commonly said in the first rak\'ah of the Eid prayer?', o:["Seven","Twelve","Three","Five"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is the funeral prayer in absentia called?', o:["Ṣalāt al-Istikhārah","Ṣalāt al-Istisqā'","Ṣalāt al-Ghā'ib","Ṣalāt al-Kusūf"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'The Prophet (SAW) prayed in absentia for which king who had protected the Muslims?', o:["Al-Muqawqis","An-Najāshī (the Negus)","Heraclius","Kisrā"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many conditions make Ḥajj obligatory?', o:["Ten","Seven","Three","Five"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is the core pillar of Ḥajj, without which it is invalid?', o:["Shaving the head","Drinking Zamzam","Standing at 'Arafah (Wuqūf)","Stoning the pillars"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is the farewell Ṭawāf of Ḥajj called?', o:["Ṭawāf al-Wadā'","Ṭawāf al-Ifāḍah","Ṭawāf al-Qudūm","Sa'ī"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Which type of Ḥajj means doing \'Umrah first, leaving Iḥrām, then entering Iḥrām again for Ḥajj?', o:["Qirān","Tamattu'","Ifrād","Badal"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which type of Ḥajj combines \'Umrah and Ḥajj in one Iḥrām?', o:["Nafl","Ifrād","Qirān","Tamattu'"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Which type of Ḥajj is Ḥajj alone, without \'Umrah?', o:["Qirān","Badal","Ifrād","Tamattu'"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'A pilgrim doing Tamattu\' who cannot afford the Hady must fast how many days in total?', o:["Ten: three during Ḥajj and seven after returning home","Thirty","Three only","Seven only"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'The sacrificial animal offered by pilgrims is called:', o:["Hady","Fidyah","Nadhr","Kaffārah"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Khums?', o:["A voluntary gift","One fortieth of savings","One tenth of crops","One fifth of the spoils of war"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Zakāh on grazing livestock is called:', o:["Zakāt al-An'ām","Zakāt al-Ma'ādin","Zakāt al-Fiṭr","Zakāt at-Tijārah"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Nikāḥ al-Mut\'ah (temporary marriage) according to mainstream Sunni fiqh?', o:["Required for travellers","Obligatory","Prohibited","Recommended"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Khul\'?', o:["Separation requested by the wife, returning her Mahr or giving compensation","A revocable divorce by the husband","A marriage contract","A guardian's consent"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ẓihār?', o:["A marriage proposal","A divorce by a judge","A form of Zakāh","A husband likening his wife to a woman he can never marry"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is a revocable divorce called?', o:["Khul'","Ẓihār","Īlā'","Ṭalāq Raj'ī"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'How long is the \'Iddah of a woman who still has menstrual periods and is divorced?', o:["Three months always","Until she delivers","Four months and ten days","Three cycles (qurū')"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Bay\' as-Salam is:', o:["A lease contract","A sale with delayed payment only","A sale with advance payment for goods delivered later","A loan of money"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Which contract is a lease?', o:["Ijārah","Wakālah","Kafālah","Rahn"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Rahn?', o:["An endowment","A guarantee of someone's debt","A free loan of an item","Collateral given against a debt"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is Kafālah?', o:["A lease","A guarantee for another person's debt","Safekeeping","Collateral"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ḥawālah?', o:["A gift","A partnership","A lease","The transfer of a debt from one person to another"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is Wakālah?', o:["A loan","Agency: appointing someone to act on your behalf","A sale","Safekeeping"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Wadī\'ah?', o:["A free loan of an item","A lease","A sale","Safekeeping of property as a trust"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is \'Āriyah?', o:["A trust deposit","A guarantee","The free loan of an item for use","A lease for rent"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Waqf?', o:["A tax","A form of interest","A short-term loan","A perpetual endowment for charitable purposes"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is Khiyār al-\'Ayb?', o:["The option while still at the session","The option to cancel a sale because of a hidden defect","The option to bargain","A guarantee"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What are the Ḥudūd?', o:["Rules of inheritance","Fixed punishments for specific major crimes","The five pillars","Voluntary acts of charity"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Qiṣāṣ?', o:["A judge's discretionary punishment","A fixed fine for theft","Equal retaliation, with the option of forgiveness","Blood money"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Diyah?', o:["Equal retaliation","A charitable gift","Blood money paid as compensation","A tax on non-Muslims"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ta\'zīr?', o:["A fixed punishment","A punishment left to the judge's discretion","Equal retaliation","Blood money"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many levels does Qadar have, according to the classical explanation?', o:["Two","Four","Three","Seven"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which of these is a level of Qadar?', o:["Al-Kitābah (the writing)","Al-Ijtihād","Al-Wuḍū'","Al-Ḥajj"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Making Allah\'s attributes like those of creation is called:', o:["Tashbīh","Tafwīḍ","Taḥrīf","Ta'ṭīl"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Denying Allah\'s attributes is called:', o:["Tashbīh","Taḥrīf","Ta'ṭīl","Tawḥīd"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Distorting the meaning of Allah\'s attributes is called:', o:["Tarqīq","Ta'ṭīl","Taḥrīf","Tashbīh"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'A wonder granted to a righteous believer is called:', o:["Karāmah","Istidrāj","Mu'jizah","Irhāṣ"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'An apparent favour given to a wrongdoer that leads to his ruin is called:', o:["Ṣadaqah","Karāmah","Mu'jizah","Istidrāj"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What does Al-Walā\' wal-Barā\' mean?', o:["Pilgrimage and sacrifice","Prayer and recitation","Fasting and charity","Loyalty to believers and disassociation from disbelief for Allah's sake"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which of these is a major sign of the Last Hour?', o:["A heavy rainfall","The emergence of the Dajjāl","A solar eclipse","A new moon"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which of these is another major sign of the Last Hour?', o:["The building of tall buildings only","A comet","The sun rising from the west","A flood in one city"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'The greatest intercession on the Day of Judgment belongs to:', o:["Jibrīl (AS)","The Prophet Muḥammad (SAW)","Every scholar","Every angel"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Nifāq i\'tiqādī?', o:["Showing off in worship","Lying in daily speech","Breaking a promise","Hypocrisy of belief, hiding disbelief while showing Islam"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'People to whom the message of Islam never reached are called:', o:["Ahl as-Sunnah","Ahl al-Kitāb","Ahl al-Bayt","Ahl al-Fatrah"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'How many main regions of articulation (Makhārij) are there in Tajwīd?', o:["Seven","Seventeen","Three","Five"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which region of articulation is the empty space of the mouth and throat?', o:["Ash-Shafatān","Al-Ḥalq","Al-Lisān","Al-Jawf"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which region of articulation produces the nasal sound of Ghunnah?', o:["Al-Jawf","Ash-Shafatān","Al-Ḥalq","Al-Khayshūm (the nasal cavity)"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which letters come from the deepest part of the throat?', o:["ع and ح","ء and ه","غ and خ","ك and ق"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many letters cause Iẓhār (clear pronunciation) of Nūn Sākinah and Tanwīn?', o:["Six","Four","Fifteen","Two"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Idghām of Nūn Sākinah and Tanwīn happens before the letters of which group?', o:["فحثه شخص سكت","خص ضغط قظ","يرملون","قطب جد"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Idghām with Ghunnah happens before which letters?', o:["ل ر","ء ه ع ح غ خ","ي ن م و","ب"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'Idghām without Ghunnah happens before which letters?', o:["ن and م","ب and ف","ي and و","ل and ر"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Iqlāb changes the Nūn into a hidden Mīm before which letter?', o:["و","م","ن","ب"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'How many letters cause Ikhfā\' of Nūn Sākinah and Tanwīn?', o:["Seven","Fifteen","Four","Six"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'How many counts is Ghunnah normally held for?', o:["Two","Six","One","Four"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Ikhfā\' Shafawī happens when a Mīm Sākinah is followed by which letter?', o:["ب","م","ل","ن"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'Idghām Shafawī happens when a Mīm Sākinah is followed by which letter?', o:["و","م","ب","ن"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What are the Qalqalah letters?', o:["يرملون","قطب جد","خص ضغط قظ","فحثه شخص سكت"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'When is Qalqalah strongest?', o:["In the middle of a word","After a long vowel only","When stopping on the letter","It is never stronger"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What are the Hams (breathy) letters?', o:["قطب جد","خص ضغط قظ","يرملون","فحثه شخص سكت"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What are the Isti\'lā\' (raised, heavy) letters?', o:["فحثه شخص سكت","يرملون","قطب جد","خص ضغط قظ"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'The whistling sound produced by ص س ز is called:', o:["Ṣafīr","Istiṭālah","Qalqalah","Takrīr"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'The trilling quality of the letter ر is called:', o:["Ṣafīr","Ghunnah","Istiṭālah","Takrīr"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'The elongation of the letter ض is called:', o:["Takrīr","Ṣafīr","Idhlāq","Istiṭālah"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which letters are known as the Idhlāq letters?', o:["ي ر م ل و ن","ق ط ب ج د","ف ر م ن ل ب","ء ه ع ح غ خ"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'How many counts is the Madd Lāzim held for?', o:["Four","One","Two","Six"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Madd Muttaṣil happens when a Madd letter is followed by a Hamzah:', o:["After a Sukūn","In the next word","In the same word","At the end of a verse only"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Madd \'Āriḍ lis-Sukūn?', o:["A Madd in the middle of a word only","A Madd that occurs when stopping at the end of a word on a letter after a Madd letter","A Madd before a permanent Sukūn","A Madd of two counts"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Madd al-Līn?', o:["A Madd of six counts","Softness on ي or و with a Sukūn after a Fatḥah","A Madd before Shaddah","A Madd before a Hamzah"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which type of stop is complete, with both the words and the meaning finished?', o:["Sakt","Waqf Tāmm","Waqf Ḥasan only","Waqf Qabīḥ"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'A stop that spoils the meaning of the verse is called:', o:["Waqf Kāfī","Sakt","Waqf Qabīḥ","Waqf Tāmm"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Sakt?', o:["A brief pause without breathing","A long stop with a breath","A thick letter","A type of Madd"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What does the stop sign ج mean?', o:["Continue only","Stopping is obligatory","Stopping or continuing are both permitted","Stopping is forbidden"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What does the stop sign لا mean?', o:["Stop here","Stop is better","Do not stop here","Both are equal"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What does the stop sign صلى mean?', o:["Stopping is obligatory","Stopping is forbidden","Continuing is better than stopping","Stopping is better"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'In which case is the Lām in the word \'Allāh\' pronounced thin?', o:["At the start of a verse","After a Kasrah","After a Ḍammah","After a Fatḥah"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which Hamzah is pronounced only when beginning a word, not when joining?', o:["Hamzat al-Qaṭ'","Hamzat al-Waṣl","Hamzat at-Ta'nīth","Hamzat al-Istifhām"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Tafkhīm?', o:["Prolonging a letter","Pronouncing a letter lightly","Stopping on a letter","Pronouncing a letter with fullness or heaviness"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is Tarqīq?', o:["Pronouncing a letter heavily","Doubling a letter","Dropping a letter","Pronouncing a letter lightly or thinly"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'When two identical letters meet, the first having Sukūn, they are called:', o:["Mutabā'idayn","Mutamāthilayn","Mutajānisayn","Mutaqāribayn"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is an obvious mistake in recitation that changes the meaning called?', o:["Waṣl","Tartīl","Laḥn Khafī","Laḥn Jalī"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which husband\'s share is correct when a woman dies leaving a husband and a son?', o:["One sixth","One eighth","One quarter","One half"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'A man dies leaving a wife and a daughter. What is the wife\'s share?', o:["One eighth","One sixth","One half","One quarter"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'A man dies leaving a wife and no children. What is the wife\'s share?', o:["One third","One half","One eighth","One quarter"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'A woman dies leaving a husband and no children. What is the husband\'s share?', o:["One half","One sixth","One quarter","One third"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'A man dies leaving a daughter, a mother and a son. What is the mother\'s share?', o:["One half","One quarter","One third","One sixth"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'A person dies leaving a father and a son. What is the father\'s share?', o:["The remainder","One half","One sixth","One third"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'A man dies leaving one daughter and one full brother. What share does the daughter take?', o:["Two thirds","One half","One third","All of it"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'A person dies leaving two daughters and no son. What do the two daughters share together?', o:["One half","Two thirds","One third","All of it"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'If a son and a daughter inherit together from their parent, how do they divide the child\'s portion?', o:["Equally","The son takes twice the daughter's share","The son takes three times","The daughter takes twice"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'A person dies leaving two or more maternal siblings and no children or parents. How do they share?', o:["Two thirds, males taking double","One third, shared equally","Nothing","One sixth each"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Al-\'Awl in inheritance?', o:["When fixed shares add up to more than the whole, so all shares are reduced proportionally","When an heir is missing","When no heirs exist","When something remains after the fixed shares"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ar-Radd in inheritance?', o:["Delaying distribution","Returning the remainder to the fixed-share heirs when there are no residuary heirs","Giving the estate to the state","Reducing every share"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What are the \'Umariyyatān cases?', o:["Cases with two grandmothers","Cases where the mother takes one third of the remainder after a spouse's share","Cases with no heirs","Cases of missing heirs"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ḥajb Ḥirmān?', o:["Total exclusion of an heir by a closer heir","A debt of the estate","A bequest","A reduction in an heir's share"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is Ḥajb Nuqṣān?', o:["Total exclusion","An unpaid debt","A division by the judge","A reduction in an heir's share because of another heir"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'Which of these heirs can never be fully excluded?', o:["A grandson","A son","A full brother","A paternal uncle"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What is \'Aṣabah bi-Ghayrihi?', o:["A female heir made a residuary by an equal male, such as a daughter with a son","A fixed-share heir","A male who inherits alone","A female made residuary by another female"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'What is \'Aṣabah ma\'a Ghayrihi?', o:["A male who inherits alone","A female made a residuary by another female, such as a full sister with a daughter","A female made residuary by a male equal to her","A fixed-share heir"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'Which takes priority as a male residuary: a full brother or a paternal half-brother?', o:["Neither inherits","The paternal half-brother","They share equally","The full brother"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'What is the Mīrāth term for a deceased person leaving no surviving parent or child?', o:["Tarikah","Waṣiyyah","Kalālah","Ḥajb"], a:2, def:true, level:'advanced', subject:'general'},
+  {q:'What is Dhawul-Arḥām?', o:["Residuary heirs","Distant relatives through female links, who inherit only if no fixed-share or residuary heirs exist","Fixed-share heirs","Debtors of the estate"], a:1, def:true, level:'advanced', subject:'general'},
+  {q:'What happens to a bequest larger than one third of the estate?', o:["It is always valid","It is void entirely","It goes to the state","It is valid only up to one third unless the heirs agree"], a:3, def:true, level:'advanced', subject:'general'},
+  {q:'An unpaid obligatory Zakāh of the deceased is treated as:', o:["A debt paid from the estate","Nothing","Part of the inheritance","A bequest"], a:0, def:true, level:'advanced', subject:'general'},
+  {q:'A husband and two full sisters inherit together. What happens to their shares (1/2 and 2/3)?', o:["The sisters are excluded","Radd","Nothing changes","'Awl: the shares are reduced proportionally"], a:3, def:true, level:'advanced', subject:'general'},
+];
+DEFAULT_QUESTIONS.push(...SUBJECT_ADVANCED);
+
+/* corrections to questions that shipped earlier: applied to the built-in list, to saved copies on a device, and to the shared database (once) */
+const QUESTION_FIXES = [
+  {old:"Which Surah is named after an insect?", q:"Which Surah is named after the ant?", o:["An-Naml (The Ant)","Al-'Ankabūt (The Spider)","An-Naḥl (The Bee)","Al-Baqarah (The Cow)"], a:0},
+  {old:"Which Companion is known as the Imām of the scholars of Qur'anic recitation among the ten promised Paradise?", q:"Which Companion did 'Umar (RA) describe as the best reciter of the Qur'an among the Companions?", o:["Ubayy ibn Ka'b (RA)","Sa'd ibn Abī Waqqāṣ (RA)","Ṭalḥah ibn 'Ubaydillāh (RA)","'Abdur-Raḥmān ibn 'Awf (RA)"], a:0},
+  {old:"Over how many days can the Uḍḥiyah (Eid sacrifice) generally be performed, starting from Eid day?", q:"Over how many days can the Uḍḥiyah (Eid sacrifice) generally be performed, starting from Eid day?", o:["1 day only","2 days only","3 or 4 days (the day of Eid and the following Ayyām at-Tashrīq)","A full week"], a:2}
+];
+function applyQuestionFixes(list){ let n = 0; QUESTION_FIXES.forEach(f=>{ list.forEach(q=>{ if(q.q===f.old){ q.q = f.q; q.o = f.o.slice(); q.a = f.a; n++; } }); }); return n; }
+applyQuestionFixes(DEFAULT_QUESTIONS);
+
 function loadStore(){
   try{
     const raw = localStorage.getItem(STORE_KEY);
     if(raw){
       const s = JSON.parse(raw);
-      if((s.seedVersion||1) < 8){ // one-time top-up(s) with the larger default question banks
+      if((s.seedVersion||1) < 10){
+        applyQuestionFixes(s.questions||[]); // one-time top-up(s) with the larger default question banks
         const have = new Set((s.questions||[]).flatMap(q=>q.orig ? [q.q, q.orig] : [q.q]));
         s.questions = s.questions || [];
         NEW_QUESTIONS.concat(NEW_QUESTIONS2).concat(NEW_QUESTIONS3)
@@ -2209,8 +2510,9 @@ function loadStore(){
           .concat(SUBJECT_TAJWID_R3).concat(SUBJECT_MIRATH_R3).concat(SUBJECT_ADAB_R3)
           .concat(SUBJECT_FIQH_R4).concat(SUBJECT_AQIDAH_R4).concat(SUBJECT_SIRAH_R4)
           .concat(SUBJECT_TAJWID_R4).concat(SUBJECT_MIRATH_R4).concat(SUBJECT_ADAB_R4)
+          .concat(SUBJECT_RAMADAN).concat(SUBJECT_ADVANCED)
           .forEach(q=>{ if(!have.has(q.q)) s.questions.push({...q}); });
-        s.seedVersion = 8;
+        s.seedVersion = 10;
         try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){}
       }
       if(!s.competitions) s.competitions = [];
@@ -2219,7 +2521,7 @@ function loadStore(){
     }
   }catch(e){}
   return {
-    adminUser:'admin', adminPass:'academy2024', seedVersion:8,
+    adminUser:'admin', adminPass:'academy2024', seedVersion:10,
     accounts: [], questions: DEFAULT_QUESTIONS.slice(), matches: [], competitions: [], registrations: []
   };
 }
@@ -2238,6 +2540,39 @@ let localAudio = loadLocalAudio();
 
 /* ---------------- Firestore real-time sync (only runs when SYNCED) ---------------- */
 function initFirestoreSync(){
+  // Players read only what they need: competitions, settings, and a small published copy of the question bank.
+  // The full accounts, questions and matches lists are loaded only when the Admin screen is opened (initAdminSync).
+  accountsLoaded = true;
+  loadQuestionBank();
+  if(adminScreenOpen()) initAdminSync();
+
+  FB.collection('competitions').onSnapshot(snap=>{
+    store.competitions = snap.docs.map(d=>({ ...d.data(), id: d.id }));
+    if(liveWanted) ensureLiveListener();
+    refreshCompViews();
+  }, e=>console.error('competitions sync error:', e));
+
+  FB.collection('settings').doc('admin').onSnapshot(doc=>{
+    if(doc.exists){
+      const d = doc.data();
+      store.adminUser = d.adminUser || store.adminUser;
+      store.adminPass = d.adminPass || store.adminPass;
+      store.recoveryHash = d.recoveryHash || '';
+      store.registrationOpen = d.registrationOpen !== false;
+      store.bannerText = d.bannerText;
+      renderHomeBanner();
+      updateRegToggle();
+    } else {
+      FB.collection('settings').doc('admin').set({adminUser:'admin', adminPass:'academy2024'});
+    }
+    settingsLoaded = true; fbState = 'ready'; fbErrorMsg = ''; updateNetStatus();
+  }, e=>{ console.error('settings sync error:', e); fbState = 'failed'; fbErrorMsg = 'Database error: ' + (e.code||e.message); updateNetStatus(); });
+}
+
+function adminScreenOpen(){ const el = document.getElementById('adminScreen'); return !!el && !el.classList.contains('hidden'); }
+function initAdminSync(){
+  if(!SYNCED || adminSyncOn) return;
+  adminSyncOn = true;
   FB.collection('accounts').onSnapshot(snap=>{
     store.accounts = snap.docs.map(d=>({ id: d.id, ...d.data() }));
     accountsLoaded = true;
@@ -2251,7 +2586,7 @@ function initFirestoreSync(){
       seededQuestions = true;
       const batch = FB.batch();
       DEFAULT_QUESTIONS.forEach(q=>{ const ref = FB.collection('questions').doc(); batch.set(ref, q); });
-      batch.set(FB.collection('settings').doc('seed'), {v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true});
+      batch.set(FB.collection('settings').doc('seed'), {v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v10:true, f1:true});
       batch.commit().catch(e=>console.error('seed questions failed:', e));
     } else if(!snap.empty && !topUpChecked){
       topUpChecked = true; // one-time top-up(s) of the larger default banks (fixed IDs, so devices can't create duplicates)
@@ -2290,38 +2625,26 @@ function initFirestoreSync(){
           });
           any = true;
         }
+        if(!has.v9){ SUBJECT_RAMADAN.forEach((q,i)=>batch.set(FB.collection('questions').doc('v9_ramadan_'+String(i).padStart(3,'0')), q)); any = true; }
+        if(!has.v10){ SUBJECT_ADVANCED.forEach((q,i)=>batch.set(FB.collection('questions').doc('v10_adv_'+String(i).padStart(3,'0')), q)); any = true; }
+        if(!has.f1){
+          QUESTION_FIXES.forEach(f=>{ store.questions.filter(x=>x.q===f.old && x.id).forEach(x=>batch.update(FB.collection('questions').doc(x.id), {q:f.q, o:f.o, a:f.a})); });
+          any = true;
+        }
         if(any){
-          batch.set(FB.collection('settings').doc('seed'), {v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true}, {merge:true});
+          batch.set(FB.collection('settings').doc('seed'), {v2:true, v3:true, v4:true, v5:true, v6:true, v7:true, v8:true, v9:true, v10:true, f1:true}, {merge:true});
           batch.commit().catch(e=>console.error('top-up failed:', e));
         }
       }).catch(e=>console.error('seed check failed:', e));
     }
     if(document.getElementById('adminScreen') && !document.getElementById('adminScreen').classList.contains('hidden')) renderQuestions();
+    scheduleBankCheck();
   }, e=>console.error('questions sync error:', e));
 
   FB.collection('matches').onSnapshot(snap=>{
     store.matches = snap.docs.map(d=>({ id: d.id, ...d.data() })).sort((a,b)=>a.date-b.date);
     if(document.getElementById('adminScreen') && !document.getElementById('adminScreen').classList.contains('hidden')) renderScores();
   }, e=>console.error('matches sync error:', e));
-
-  FB.collection('competitions').onSnapshot(snap=>{
-    store.competitions = snap.docs.map(d=>({ ...d.data(), id: d.id }));
-    refreshCompViews();
-  }, e=>console.error('competitions sync error:', e));
-
-  FB.collection('settings').doc('admin').onSnapshot(doc=>{
-    if(doc.exists){
-      const d = doc.data();
-      store.adminUser = d.adminUser || store.adminUser;
-      store.adminPass = d.adminPass || store.adminPass;
-      store.recoveryHash = d.recoveryHash || '';
-      store.registrationOpen = d.registrationOpen !== false;
-      updateRegToggle();
-    } else {
-      FB.collection('settings').doc('admin').set({adminUser:'admin', adminPass:'academy2024'});
-    }
-    settingsLoaded = true; fbState = 'ready'; fbErrorMsg = ''; updateNetStatus();
-  }, e=>{ console.error('settings sync error:', e); fbState = 'failed'; fbErrorMsg = 'Database error: ' + (e.code||e.message); updateNetStatus(); });
 }
 
 /* ---------------- navigation ---------------- */
@@ -2331,7 +2654,7 @@ function show(id){
   document.getElementById('homeBtn').classList.toggle('hidden', id==='homeScreen');
   if(id!=='gameScreen'){ stopProtection(); stopLive(); }
   if(id==='compScreen' || id==='adminScreen') ensureLiveListener(); else stopLiveListener();
-  if(id==='adminScreen') ensureRegListener(); else stopRegListener();
+  if(id==='adminScreen'){ initAdminSync(); ensureRegListener(); } else stopRegListener();
 }
 document.getElementById('homeBtn').onclick = ()=>show('homeScreen');
 document.getElementById('goStudent').onclick = ()=>{ document.getElementById('loginErr').textContent=''; show('loginScreen'); };
@@ -2375,6 +2698,7 @@ document.querySelectorAll('.tab').forEach(t=>{ t.onclick = ()=>openAdminTab(t.da
 
 function renderAdmin(){
   updateRecoveryWarn();
+  syncBannerInput();
   renderRequests(); updateRequestsBadge(); updateRegToggle();
   document.getElementById('syncStatus').textContent = fbState==='ready'
     ? '🔥 Connected — all devices using this app share this data live.'
@@ -2392,16 +2716,26 @@ function renderAccounts(){
   store.accounts.forEach(acc=>{
     const div = document.createElement('div'); div.className='list-item';
     const rewards = (acc.rewards||[]).map(r=>'<span class="badge-pill">🏅 '+escapeHtml(r)+'</span>').join('');
-    div.innerHTML = `<div style="display:flex;gap:10px;align-items:center;min-width:0;">${avatarHTML(acc,44)}<div class="info"><b>${escapeHtml(acc.name)}</b> — ID: ${escapeHtml(acc.id)}<br><span class="meta">Wins: ${acc.wins||0} · Matches: ${acc.matchesPlayed||0}</span><br>${rewards}</div></div>`;
+    div.innerHTML = `<div style="display:flex;gap:10px;align-items:center;min-width:0;">${avatarHTML(acc,44)}<div class="info"><b>${escapeHtml(acc.name)}</b> — ID: ${escapeHtml(acc.id)}<br><span class="meta">Wins: ${acc.wins||0} · Matches: ${acc.matchesPlayed||0} · ${validAge(acc.age) ? 'Age ' + acc.age : 'Age not set'}</span><br>${rewards}</div></div>`;
     const actions = document.createElement('div'); actions.className = 'actions';
     const photoBtn = document.createElement('button'); photoBtn.className = 'small-btn'; photoBtn.textContent = '📷 Photo';
     photoBtn.onclick = ()=>{ adminPhotoTarget = acc.id; document.getElementById('adminPhotoFile').click(); };
+    const ageBtn = document.createElement('button'); ageBtn.className = 'small-btn'; ageBtn.textContent = '🎂 Age';
+    ageBtn.onclick = async ()=>{
+      const v = await showPrompt('Age for ' + acc.name + ' (4 to 99)', validAge(acc.age) ? String(acc.age) : '');
+      if(v===null || v===false || v===undefined) return;
+      const n = parseInt(String(v).trim(), 10);
+      const msg = document.getElementById('accErr'); msg.style.color = '#a33'; msg.textContent = '';
+      if(!validAge(n)){ msg.textContent = 'Enter a number from 4 to 99.'; return; }
+      try{ await saveAccountAge(acc.id, n); msg.style.color = '#1e5b30'; msg.textContent = 'Age saved for ' + acc.name + '.'; }catch(e){ console.error(e); msg.textContent = 'Could not save — check your connection.'; }
+      renderAccounts();
+    };
     const btn = document.createElement('button'); btn.className='del-btn'; btn.textContent='Remove';
     btn.onclick = async ()=>{
       if(SYNCED){ try{ await FB.collection('accounts').doc(acc.id).delete(); }catch(e){ console.error(e); } }
       else { store.accounts = store.accounts.filter(a=>a.id!==acc.id); saveStore(); renderAccounts(); }
     };
-    actions.appendChild(photoBtn); actions.appendChild(btn);
+    actions.appendChild(photoBtn); actions.appendChild(ageBtn); actions.appendChild(btn);
     div.appendChild(actions);
     wrap.appendChild(div);
   });
@@ -2413,7 +2747,7 @@ document.getElementById('addAccBtn').onclick = async ()=>{
   const err = document.getElementById('accErr');
   if(!id||!pass){ err.textContent='ID and password are required.'; return; }
   if(store.accounts.some(a=>a.id.toLowerCase()===id.toLowerCase())){ err.textContent='That ID already exists.'; return; }
-  const newAcc = {pass,name,wins:0,matchesPlayed:0,rewards:[]};
+  const newAcc = {pass,name,nameKey:name.trim().toLowerCase(),wins:0,matchesPlayed:0,rewards:[]};
   if(SYNCED){
     try{ await FB.collection('accounts').doc(id).set(newAcc); }
     catch(e){ console.error(e); err.textContent='Could not save — check your connection.'; return; }
@@ -2442,7 +2776,7 @@ function renderQuestions(){
   const wrap = document.getElementById('qList');
   wrap.innerHTML = '';
   const list = filteredQuestions();
-  const SUBJ_LABEL = {general:'General', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab'};
+  const SUBJ_LABEL = {general:'General', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab', ramadan:'Ramadan'};
   list.slice(0, qShown).forEach(q=>{
     const div = document.createElement('div'); div.className='list-item';
     const lvl = q.level||'beginner';
@@ -2559,7 +2893,7 @@ function allSlots(comp){
   if(comp.third) out.push({slot:'third', fx:comp.third, stage:'Third-place Match'});
   return out;
 }
-function buildBracket(name, teams, level, subject, scheduledAt){
+function buildBracket(name, teams, level, subject, scheduledAt, ages){
   const n = teams.length; let size = 2; while(size < n) size *= 2;
   const F = size/2, byeCount = size - n;
   const order = shuffle(teams.slice());
@@ -2580,7 +2914,7 @@ function buildBracket(name, teams, level, subject, scheduledAt){
   }
   const semi = rounds.length-2;
   const hasThird = semi>=0 && !rounds[semi].fixtures.some(f=>f.bye); // a third-place match needs two real semi-finals
-  const comp = { name, level: level||'beginner', subject: subject||'general', scheduledAt: scheduledAt||null, createdAt: Date.now(), status:'active', size, teams: teams.map(t=>({id:t.id, name:t.name})), rounds,
+  const comp = { ageMin: (ages && ages.min!==undefined) ? ages.min : null, ageMax: (ages && ages.max!==undefined) ? ages.max : null, name, level: level||'beginner', subject: subject||'general', scheduledAt: scheduledAt||null, createdAt: Date.now(), status:'active', size, teams: teams.map(t=>({id:t.id, name:t.name})), rounds,
     third: hasThird ? {a:null, b:null, bye:false, winnerId:null} : null,
     championId:null, runnerUpId:null, thirdId:null, fourthId:null };
   first.forEach((fx,j)=>{ if(fx.bye) propagate(comp, 'r0f'+j); });
@@ -2706,7 +3040,7 @@ function renderBracket(container, comp, admin){
   container.innerHTML = '';
   if(!comp){ container.innerHTML = '<div class="empty">No competition has been created yet.</div>'; return; }
   if(comp.status==='registration'){ renderRegistration(container, comp, admin); return; }
-  const SUBJ_LABEL2 = {general:'General Mix', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab'};
+  const SUBJ_LABEL2 = {general:'General Mix', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab', ramadan:'Ramadan'};
   if(admin){
     const head = document.createElement('div'); head.style.marginBottom = '10px';
     const subjTxt = SUBJ_LABEL2[comp.subject||'general']||'General Mix';
@@ -2799,8 +3133,9 @@ function updateCompRegUI(){
   document.getElementById('createCompBtn').textContent = on ? 'Open Registration' : 'Create Knockout Bracket';
 }
 document.getElementById('compRegMode').onchange = updateCompRegUI;
-function buildRegistrationComp(name, teams, level, subject, scheduledAt, maxTeams){
-  return { name, level: level||'beginner', subject: subject||'general', scheduledAt: scheduledAt||null, createdAt: Date.now(),
+function buildRegistrationComp(name, teams, level, subject, scheduledAt, maxTeams, ages){
+  ages = ages || {};
+  return { ageMin: ages.min===undefined ? null : ages.min, ageMax: ages.max===undefined ? null : ages.max, name, level: level||'beginner', subject: subject||'general', scheduledAt: scheduledAt||null, createdAt: Date.now(),
     status:'registration', size:0, teams:[], rounds:[], third:null, championId:null, runnerUpId:null, thirdId:null, fourthId:null,
     registered: teams.map(t=>({id:t.id, name:t.name, at:Date.now()})), maxTeams: maxTeams||MAX_COMP_TEAMS };
 }
@@ -2825,14 +3160,58 @@ document.getElementById('createCompBtn').onclick = async ()=>{
   const teams = ids.map(id=>{ const a = store.accounts.find(x=>x.id===id); return {id:a.id, name:a.name}; });
   const schedVal = document.getElementById('compSchedule').value;
   const scheduledAt = schedVal ? new Date(schedVal).getTime() : null;
-  const comp = regMode ? buildRegistrationComp(name, teams, compLevel.get(), compSubject.get(), scheduledAt, maxTeams)
-                       : buildBracket(name, teams, compLevel.get(), compSubject.get(), scheduledAt);
+  const aMinRaw = document.getElementById('compAgeMin').value.trim(), aMaxRaw = document.getElementById('compAgeMax').value.trim();
+  const ages = { min: aMinRaw==='' ? null : parseInt(aMinRaw,10), max: aMaxRaw==='' ? null : parseInt(aMaxRaw,10) };
+  if((ages.min!==null && !validAge(ages.min)) || (ages.max!==null && !validAge(ages.max)) || (ages.min!==null && ages.max!==null && ages.min>ages.max)){ err.textContent = 'Check the age limits: use numbers from 4 to 99, with the youngest not above the oldest.'; return; }
+  const comp = regMode ? buildRegistrationComp(name, teams, compLevel.get(), compSubject.get(), scheduledAt, maxTeams, ages)
+                       : buildBracket(name, teams, compLevel.get(), compSubject.get(), scheduledAt, ages);
   try{ await saveComp(comp); }
   catch(e){ console.error(e); err.textContent = 'Could not save — check your connection.'; return; }
   err.textContent = '';
   compPick.clear(); document.getElementById('compName').value = ''; document.getElementById('compSchedule').value = '';
-  document.getElementById('compRegMode').checked = false; updateCompRegUI();
+  document.getElementById('compRegMode').checked = false; document.getElementById('compAgeMin').value = ''; document.getElementById('compAgeMax').value = ''; updateCompRegUI();
   renderCompTeamPick();
+};
+
+/* ---------------- age groups for the batches ---------------- */
+const AGE_BEGINNER_MAX = 12, AGE_ADVANCED_MIN = 13, AGE_ADVANCED_MAX = 17;
+function validAge(a){ return Number.isInteger(a) && a>=4 && a<=99; }
+function batchForAge(a){
+  if(!validAge(a)) return null;
+  if(a<=AGE_BEGINNER_MAX) return 'beginner';
+  if(a>=AGE_ADVANCED_MIN && a<=AGE_ADVANCED_MAX) return 'advanced';
+  return null;
+}
+function ageRangeText(min, max){
+  const hasMin = (min!==null && min!==undefined), hasMax = (max!==null && max!==undefined);
+  if(hasMin && hasMax) return 'Ages ' + min + ' to ' + max;
+  if(hasMax) return 'Ages ' + max + ' and under';
+  if(hasMin) return 'Ages ' + min + ' and over';
+  return '';
+}
+function ageProblem(comp, acc){
+  const hasMin = (comp.ageMin!==null && comp.ageMin!==undefined), hasMax = (comp.ageMax!==null && comp.ageMax!==undefined);
+  if(!hasMin && !hasMax) return '';
+  if(!validAge(acc.age)) return 'missing';
+  if((hasMin && acc.age<comp.ageMin) || (hasMax && acc.age>comp.ageMax)) return 'outside';
+  return '';
+}
+async function saveAccountAge(id, age){
+  if(SYNCED){ await FB.collection('accounts').doc(id).update({age: age===null ? null : age}); }
+  const a = store.accounts.find(x=>x.id===id);
+  if(a) a.age = age;
+  if(!SYNCED) saveStore();
+}
+
+document.getElementById('profAgeBtn').onclick = async ()=>{
+  const msg = document.getElementById('profAgeMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  const a = profileAcc ? accountById(profileAcc) : null; if(!a) return;
+  if(validAge(a.age)){ msg.textContent = 'Your age is already saved. Ask the Admin if it needs changing.'; return; }
+  const n = parseInt(document.getElementById('profAgeIn').value, 10);
+  if(!validAge(n)){ msg.textContent = 'Enter your age as a number (4 to 99).'; return; }
+  try{ await saveAccountAge(a.id, n); document.getElementById('profAgeIn').value = ''; }
+  catch(e){ console.error(e); msg.textContent = 'Could not save — check your connection.'; return; }
+  renderProfile();
 };
 
 /* ---------------- competition registration (players sign up from My Profile) ---------------- */
@@ -2850,11 +3229,17 @@ async function updateRegistration(compId, mutate){
     mutate(c); saveStore(); refreshCompViews();
   }
 }
-async function registerForCompetition(compId, acc){
+async function registerForCompetition(compId, acc, opts){
+  opts = opts || {};
   await updateRegistration(compId, d=>{
     if(d.status!=='registration') throw new Error('Registration for this competition is closed.');
     d.registered = d.registered || [];
     if(d.registered.some(r=>r.id===acc.id)) return;
+    if(!opts.admin){
+      const prob = ageProblem(d, acc);
+      if(prob==='missing') throw new Error('Please add your age in My Profile first. This competition has an age limit.');
+      if(prob==='outside') throw new Error('This competition is for ' + ageRangeText(d.ageMin, d.ageMax).toLowerCase() + '. Your age is outside this group.');
+    }
     if(d.registered.length >= (d.maxTeams || MAX_COMP_TEAMS)) throw new Error('This competition is full.');
     d.registered.push({id:acc.id, name:acc.name, at:Date.now()});
   });
@@ -2878,6 +3263,7 @@ async function closeRegistration(compId){
     if(teams.length<2) throw new Error('At least 2 teams must be registered before the bracket can be built.');
     const built = buildBracket(d.name, teams, d.level, d.subject, d.scheduledAt || null);
     built.createdAt = d.createdAt; built.registered = d.registered; built.maxTeams = d.maxTeams;
+    built.ageMin = (d.ageMin===undefined ? null : d.ageMin); built.ageMax = (d.ageMax===undefined ? null : d.ageMax);
     Object.keys(built).forEach(k=>{ d[k] = built[k]; });
   });
 }
@@ -2886,7 +3272,7 @@ function renderRegistration(container, comp, admin){
   const subjTxt = SUBJECT_NAMES[comp.subject||'general'] || 'General Mix';
   const lvlTxt = (comp.subject && comp.subject!=='general') ? '' : ((comp.level==='advanced' ? '🟠 Advanced' : '🟢 Beginner') + ' · ');
   const head = document.createElement('div'); head.style.marginBottom = '10px';
-  head.innerHTML = `<b>${escapeHtml(comp.name)}</b><br><span class="meta" style="font-size:11.5px;color:#8a8a7c;">${subjTxt} · ${lvlTxt}Registration open · ${reg.length} of ${max} teams registered</span>` +
+  head.innerHTML = `<b>${escapeHtml(comp.name)}</b><br><span class="meta" style="font-size:11.5px;color:#8a8a7c;">${subjTxt} · ${lvlTxt}${ageRangeText(comp.ageMin, comp.ageMax) ? ageRangeText(comp.ageMin, comp.ageMax) + ' · ' : ''}Registration open · ${reg.length} of ${max} teams registered</span>` +
     (comp.scheduledAt ? `<br><span class="meta" style="font-size:11.5px;color:#8a6d00;font-weight:700;">🗓️ Scheduled: ${escapeHtml(formatSchedule(comp.scheduledAt))}</span>` : '');
   container.appendChild(head);
   const msg = document.createElement('div'); msg.className = 'err'; msg.style.margin = '6px 0 8px';
@@ -2922,7 +3308,7 @@ function renderRegistration(container, comp, admin){
       const sel = document.createElement('select'); sel.style.flex = '1'; sel.style.minWidth = '160px';
       free.forEach(a=>{ const o = document.createElement('option'); o.value = a.id; o.textContent = a.name + ' (' + a.id + ')'; sel.appendChild(o); });
       const add = document.createElement('button'); add.className = 'small-btn'; add.textContent = '➕ Add team';
-      add.onclick = ()=>{ const acc = accountById(sel.value); if(acc) run(()=>registerForCompetition(comp.id, acc)); };
+      add.onclick = ()=>{ const acc = accountById(sel.value); if(acc) run(()=>registerForCompetition(comp.id, acc, {admin:true})); };
       row.appendChild(sel); row.appendChild(add); container.appendChild(row);
     }
     const closeBtn = document.createElement('button'); closeBtn.className = 'primary-btn gold'; closeBtn.style.marginTop = '0';
@@ -2959,10 +3345,14 @@ function renderProfileComps(a){
   if(comp.status==='registration'){
     const reg = comp.registered || [], max = comp.maxTeams || MAX_COMP_TEAMS;
     const mine = reg.some(r=>r.id===a.id), full = reg.length>=max;
+    const prob = mine ? '' : ageProblem(comp, a);
+    const agesTxt = ageRangeText(comp.ageMin, comp.ageMax);
     const extra = mine ? '<div class="st" style="color:#1e5b30;font-weight:700;margin-top:6px;">✅ Your team is registered.</div>'
-                : (full ? '<div class="st" style="margin-top:6px;">This competition is full.</div>' : '');
-    const c = card(`<b>${escapeHtml(comp.name)}</b><br><span class="st">${subj}${when}<br>Registration is open · ${reg.length} of ${max} teams registered</span>${extra}`);
-    if(mine || !full){
+                : (prob==='missing' ? '<div class="st" style="color:#8a6d00;font-weight:700;margin-top:6px;">Add your age above to register for this competition.</div>'
+                : (prob==='outside' ? '<div class="st" style="color:#a33;font-weight:700;margin-top:6px;">This competition is for ' + escapeHtml(agesTxt.toLowerCase()) + '. Your age is outside this group.</div>'
+                : (full ? '<div class="st" style="margin-top:6px;">This competition is full.</div>' : '')));
+    const c = card(`<b>${escapeHtml(comp.name)}</b><br><span class="st">${subj}${agesTxt ? ' · ' + escapeHtml(agesTxt) : ''}${when}<br>Registration is open · ${reg.length} of ${max} teams registered</span>${extra}`);
+    if(mine || (!full && !prob)){
       const btn = document.createElement('button'); btn.className = mine ? 'del-btn' : 'small-btn'; btn.style.marginTop = '10px';
       btn.textContent = mine ? 'Withdraw my team' : '📝 Register my team';
       btn.onclick = async ()=>{
@@ -3055,13 +3445,18 @@ document.getElementById('coverMsg').onclick = ()=>setCovered(false);
 const LIVE_QUESTIONS = 30;
 let liveCtx = null, liveStatusUnsub = null;
 function ensureLiveListener(){
-  if(!SYNCED || liveStatusUnsub) return;
-  liveStatusUnsub = FB.collection('live').onSnapshot(snap=>{
+  liveWanted = true;
+  if(!SYNCED) return;
+  const c = currentComp(); if(!c) return;   // attached once the competitions list arrives
+  if(liveStatusUnsub && liveListenerCompId===c.id) return;
+  if(liveStatusUnsub){ liveStatusUnsub(); liveStatusUnsub = null; }
+  liveListenerCompId = c.id; liveRooms = {};
+  liveStatusUnsub = FB.collection('live').where('compId','==',c.id).onSnapshot(snap=>{
     liveRooms = {}; snap.docs.forEach(d=>{ liveRooms[d.id] = d.data(); });
     refreshCompViews();
   }, e=>console.error('live sync error:', e));
 }
-function stopLiveListener(){ if(liveStatusUnsub){ liveStatusUnsub(); liveStatusUnsub = null; } }
+function stopLiveListener(){ liveWanted = false; liveListenerCompId = null; if(liveStatusUnsub){ liveStatusUnsub(); liveStatusUnsub = null; } }
 
 function makeQueue(level, subject){
   refillPool(level || 'beginner', subject || 'general');
@@ -3221,6 +3616,7 @@ function onLiveSnapshot(d){
     c.seenKey = seenKey; c.seenAt = Date.now();
     if(d.status==='playing' && d.phase==='question') markSeen(d.queue[d.qi % d.queue.length].q);
   }
+  if(!c.avFetch){ c.avFetch = true; ensureAccounts([d.aId, d.bId]).then(()=>{ if(liveCtx===c) renderLive(); }).catch(()=>{}); }
   c.room = d;
   if(d.status==='playing' && !c.soundOn){ c.soundOn = true; playBackgroundSound(); }
   renderLive();
@@ -3319,6 +3715,7 @@ document.getElementById('joinCompBtn').onclick = async ()=>{
   if(!accountsLoaded){ msg.textContent = 'Still loading team IDs — please try again in a moment.'; return; }
   const comp = currentComp();
   if(!comp){ msg.textContent = 'No competition is running yet.'; return; }
+  try{ await ensureAccounts([id], true); }catch(e){ console.error(e); msg.textContent = 'Could not check your details — check your connection and try again.'; return; }
   const acc = findAccount(id, pass);
   if(!acc){ msg.textContent = 'ID or password is incorrect.'; return; }
   const res = nextSlotFor(comp, acc.id);
@@ -3362,7 +3759,7 @@ document.getElementById('resetAllBtn').onclick = async ()=>{
       seededQuestions = false;
     }catch(e){ console.error(e); }
   } else {
-    store = {adminUser:'admin', adminPass:'academy2024', seedVersion:8, accounts:[], questions:DEFAULT_QUESTIONS.slice(), matches:[], competitions:[], registrations:[]};
+    store = {adminUser:'admin', adminPass:'academy2024', seedVersion:10, accounts:[], questions:DEFAULT_QUESTIONS.slice(), matches:[], competitions:[], registrations:[]};
     saveStore(); renderAdmin();
   }
 };
@@ -3478,7 +3875,7 @@ document.getElementById('friendlyModeToggle').querySelectorAll('.level-btn').for
 });
 const compSubject = wireSubjectToggle('compSubjectToggle', 'compLevelWrap');
 
-document.getElementById('startBtn').addEventListener('click', ()=>{
+document.getElementById('startBtn').addEventListener('click', async ()=>{
   const aId=document.getElementById('aId').value.trim();
   const aPass=document.getElementById('aPass').value.trim();
   const bId=document.getElementById('bId').value.trim();
@@ -3487,7 +3884,8 @@ document.getElementById('startBtn').addEventListener('click', ()=>{
   if(!aId||!aPass||!bId||!bPass){ err.textContent='Please fill in an ID and password for both teams.'; return; }
   if(fbState==='connecting'){ err.textContent='Connecting to the shared database — please wait a moment and try again.'; return; }
   if(SYNCED && !accountsLoaded){ err.textContent = fbErrorMsg ? ('Sync problem — ' + fbErrorMsg) : 'Still connecting to the shared database — please wait a moment and try again.'; return; }
-  if(store.accounts.length===0){ err.textContent='No IDs have been set up yet. Ask your Admin to create one.'; return; }
+  try{ await ensureAccounts([aId,bId], true); }catch(e){ console.error(e); err.textContent='Could not check your details — check your connection and try again.'; return; }
+  if((!SYNCED || adminSyncOn) && store.accounts.length===0){ err.textContent='No IDs have been set up yet. Ask your Admin to create one.'; return; }
   const accA = findAccount(aId,aPass);
   const accB = findAccount(bId,bPass);
   if(!accA){ err.textContent='Team One ID or password is incorrect.'; return; }
@@ -4058,6 +4456,7 @@ document.getElementById('fdJoinBtn').onclick = async ()=>{
   if(fbState==='connecting'){ msg.textContent = 'Connecting to the shared database — please wait a moment and try again.'; return; }
   if(!SYNCED){ msg.textContent = 'Playing on different devices needs the shared database connection. Tap Retry on the home screen, or play on the same device instead.'; return; }
   if(!accountsLoaded){ msg.textContent = 'Still loading team IDs — please try again in a moment.'; return; }
+  try{ await ensureAccounts([myId, oppId], true); }catch(e){ console.error(e); msg.textContent = 'Could not check your details — check your connection and try again.'; return; }
   const myAcc = findAccount(myId, myPass);
   if(!myAcc){ msg.textContent = 'Your ID or password is incorrect.'; return; }
   const oppAcc = store.accounts.find(a=>a.id.toLowerCase()===oppId.toLowerCase());
@@ -4179,8 +4578,8 @@ async function downloadCSV(filename, rows, msgEl){
     else { console.error(e); if(msgEl){ msgEl.style.color = '#a33'; msgEl.textContent = 'Could not save the file.'; } }
   }
 }
-const SUBJECT_KEYS = ['general','fiqh','aqidah','sirah','tajwid','mirath','adab'];
-const SUBJECT_NAMES = {general:'General Mix', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab'};
+const SUBJECT_KEYS = ['general','fiqh','aqidah','sirah','tajwid','mirath','adab','ramadan'];
+const SUBJECT_NAMES = {general:'General Mix', fiqh:'Fiqh', aqidah:"'Aqīdah", sirah:'Sīrah', tajwid:'Tajwīd', mirath:'Mīrath', adab:'Adab', ramadan:'Ramadan'};
 function normSubject(s){
   const t = stripDiacritics(String(s||'')).toLowerCase().replace(/[^a-z]/g,'');
   if(t==='' || t==='general' || t==='generalmix') return 'general';
@@ -4358,7 +4757,7 @@ document.getElementById('bulkBtn').onclick = async ()=>{
     if(SYNCED){
       for(let i=0;i<made.length;i+=400){
         const batch = FB.batch();
-        made.slice(i,i+400).forEach(a=>batch.set(FB.collection('accounts').doc(a.id), {pass:a.pass, name:a.name, wins:0, matchesPlayed:0, rewards:[]}));
+        made.slice(i,i+400).forEach(a=>batch.set(FB.collection('accounts').doc(a.id), {pass:a.pass, name:a.name, nameKey:String(a.name).trim().toLowerCase(), wins:0, matchesPlayed:0, rewards:[]}));
         await batch.commit();
       }
     } else {
@@ -4456,6 +4855,8 @@ function renderProfile(){
   document.getElementById('profAvatar').innerHTML = avatarHTML(a, 110);
   document.getElementById('profName').textContent = a.name;
   document.getElementById('profIdTxt').textContent = 'ID: ' + a.id;
+  document.getElementById('profAgeTxt').textContent = validAge(a.age) ? ('Age: ' + a.age) : '';
+  document.getElementById('profAgeBox').classList.toggle('hidden', validAge(a.age));
   document.getElementById('profWins').textContent = a.wins || 0;
   document.getElementById('profPlayed').textContent = a.matchesPlayed || 0;
   document.getElementById('profRewards').innerHTML = (a.rewards||[]).map(r=>'<span class="badge-pill">🏅 ' + escapeHtml(r) + '</span>').join('') || '<span class="meta" style="font-size:12px;color:#8a8a7c;">No rewards yet.</span>';
@@ -4466,12 +4867,13 @@ document.getElementById('goProfile').onclick = ()=>{
   profileAcc = null; profView = 'login'; document.getElementById('profErr').textContent = ''; document.getElementById('profMsg').textContent = '';
   renderProfile(); show('profileScreen');
 };
-document.getElementById('profLoginBtn').onclick = ()=>{
+document.getElementById('profLoginBtn').onclick = async ()=>{
   const err = document.getElementById('profErr'); err.textContent = '';
   const id = document.getElementById('profId').value.trim(), pass = document.getElementById('profPass').value.trim();
   if(!id || !pass){ err.textContent = 'Enter your team ID and password.'; return; }
   if(fbState==='connecting'){ err.textContent = 'Connecting to the shared database — please wait a moment and try again.'; return; }
   if(SYNCED && !accountsLoaded){ err.textContent = 'Still loading team IDs — please try again in a moment.'; return; }
+  try{ await ensureAccounts([id], true); }catch(e){ console.error(e); err.textContent = 'Could not check your details — check your connection and try again.'; return; }
   const acc = findAccount(id, pass);
   if(!acc){ err.textContent = 'ID or password is incorrect.'; return; }
   profileAcc = acc.id; document.getElementById('profPass').value = ''; document.getElementById('profMsg').textContent = '';
@@ -4603,15 +5005,16 @@ function nextFreeIds(count, prefix){
   while(out.length<count){ const id = prefix + String(n).padStart(3,'0'); n++; if(!taken.has(id.toLowerCase())){ out.push(id); taken.add(id.toLowerCase()); } }
   return out;
 }
-async function submitRegistration(name, pass){
+async function submitRegistration(name, pass, age){
   name = String(name).trim().replace(/\s+/g,' ');
   const nameKey = name.toLowerCase();
   if(!regOpen()) throw new Error('Registration is closed right now. Please ask the Admin.');
   if(name.length<2 || name.length>40) throw new Error('Enter a name of 2 to 40 characters.');
   if(String(pass).length<6) throw new Error('Your password must be at least 6 characters.');
-  if(store.accounts.some(a=>String(a.name).trim().toLowerCase()===nameKey)) throw new Error('A team or player with that name already exists.');
+  if(!validAge(age)) throw new Error('Enter your age as a number (4 to 99).');
+  if(await accountNameTaken(name)) throw new Error('A team or player with that name already exists.');
   if(!regRateOk()) throw new Error('You have sent several requests recently. Please wait a while, or check the status of your earlier request.');
-  const base = { name, nameKey, pass:String(pass), status:'pending', requestedAt:Date.now() };
+  const base = { name, nameKey, pass:String(pass), age, status:'pending', requestedAt:Date.now() };
   const dupMsg = 'A request with that name is already waiting for approval.';
   let code = null;
   if(SYNCED){
@@ -4650,14 +5053,14 @@ async function approveRegistration(code, idIn){
       const rs = await tx.get(rref); if(!rs.exists) throw new Error('That request no longer exists.');
       const r = rs.data(); if(r.status!=='pending') throw new Error('This request was already decided.');
       const as = await tx.get(aref); if(as.exists) throw new Error('The ID ' + id + ' is already taken. Choose another.');
-      tx.set(aref, {pass:r.pass, name:r.name, wins:0, matchesPlayed:0, rewards:[], photo:''});
+      tx.set(aref, {pass:r.pass, name:r.name, nameKey:String(r.name).trim().toLowerCase(), age:(validAge(r.age) ? r.age : null), wins:0, matchesPlayed:0, rewards:[], photo:''});
       tx.update(rref, {status:'approved', accountId:id, decidedAt:Date.now()});
     });
   } else {
     const r = store.registrations.find(x=>x.id===code);
     if(!r) throw new Error('That request no longer exists.');
     if(r.status!=='pending') throw new Error('This request was already decided.');
-    store.accounts.push({id, pass:r.pass, name:r.name, wins:0, matchesPlayed:0, rewards:[], photo:''});
+    store.accounts.push({id, pass:r.pass, name:r.name, age:(validAge(r.age) ? r.age : null), wins:0, matchesPlayed:0, rewards:[], photo:''});
     r.status = 'approved'; r.accountId = id; r.decidedAt = Date.now(); saveStore();
   }
 }
@@ -4723,7 +5126,8 @@ function renderRequests(){
   if(!pend.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No requests are waiting.'; wrap.appendChild(e); }
   pend.forEach((r,i)=>{
     const d = document.createElement('div'); d.className = 'fx';
-    d.innerHTML = `<b>${escapeHtml(r.name)}</b><br><span class="st">Requested ${escapeHtml(formatSchedule(r.requestedAt))} · Ref ${escapeHtml(r.id)}</span>`;
+    const bt = batchForAge(r.age), btTxt = !validAge(r.age) ? 'Age not given' : (bt==='beginner' ? 'Fits Batch 1 (Beginners)' : (bt==='advanced' ? 'Fits Batch 2 (Advanced)' : '⚠️ Outside both age groups'));
+    d.innerHTML = `<b>${escapeHtml(r.name)}</b><br><span class="st">Requested ${escapeHtml(formatSchedule(r.requestedAt))} · Ref ${escapeHtml(r.id)}<br><b>${validAge(r.age) ? 'Age ' + r.age : 'Age ?'}</b> · ${btTxt}</span>`;
     const idIn = document.createElement('input'); idIn.value = ids[i]; idIn.style.marginTop = '8px';
     const reason = document.createElement('input'); reason.placeholder = 'Reason if rejecting (optional)'; reason.style.marginTop = '6px';
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
@@ -4762,7 +5166,7 @@ document.getElementById('regToggleBtn').onclick = async ()=>{
 
 /* player side (My Profile) */
 function resetRegForm(){
-  ['regName','regPass','regPass2'].forEach(id=>{ document.getElementById(id).value = ''; });
+  ['regName','regAge','regPass','regPass2'].forEach(id=>{ document.getElementById(id).value = ''; });
   document.getElementById('regErr').textContent = '';
   document.getElementById('regForm').classList.remove('hidden'); document.getElementById('regDone').classList.add('hidden');
 }
@@ -4781,9 +5185,11 @@ document.getElementById('regSubmitBtn').onclick = async ()=>{
   if(SYNCED && (!accountsLoaded || !settingsLoaded)){ err.textContent = 'Still loading — please try again in a moment.'; return; }
   const name = document.getElementById('regName').value, p1 = document.getElementById('regPass').value, p2 = document.getElementById('regPass2').value;
   if(!name.trim() || !p1){ err.textContent = 'Fill in your name and a password.'; return; }
+  const age = parseInt(document.getElementById('regAge').value, 10);
+  if(!validAge(age)){ err.textContent = 'Enter your age as a number (4 to 99).'; return; }
   if(p1!==p2){ err.textContent = 'The two passwords do not match.'; return; }
   try{
-    const code = await submitRegistration(name, p1);
+    const code = await submitRegistration(name, p1, age);
     document.getElementById('regCode').textContent = code;
     document.getElementById('regForm').classList.add('hidden'); document.getElementById('regDone').classList.remove('hidden');
     ['regPass','regPass2'].forEach(id=>{ document.getElementById(id).value = ''; });
@@ -4812,6 +5218,109 @@ document.getElementById('chkBtn').onclick = async ()=>{
     res.appendChild(box);
   }
 };
+
+/* ---------------- light database use: question bank copy, accounts on demand ---------------- */
+const BANK_CACHE_KEY = 'irfan_bank_cache_v1', BANK_CHUNK = 120;
+function slimQuestion(q){ return { q:q.q, o:q.o, a:q.a, level:q.level||'beginner', subject:q.subject||'general' }; }
+function byText(a,b){ return a.q<b.q ? -1 : (a.q>b.q ? 1 : 0); }
+function bankHash(qs){
+  let s = ''; qs.forEach(q=>{ s += q.q + '|' + q.o.join('~') + '|' + q.a + '|' + q.level + '|' + q.subject + '\n'; });
+  return cyrb53(s).toString(16) + ':' + qs.length;
+}
+function chunkId(i){ return 'c' + String(i).padStart(3,'0'); }
+/* Admin device: keeps a compact copy of the question bank in a few documents so players read ~1 document instead of 1,000+ */
+async function publishBank(){
+  if(!SYNCED || bankPublishing) return;
+  bankPublishing = true;
+  try{
+    const qs = store.questions.map(slimQuestion).sort(byText);
+    if(!qs.length) return;
+    const hash = bankHash(qs);
+    const metaRef = FB.collection('bank').doc('meta');
+    const m = await metaRef.get(); const old = m.exists ? m.data() : null;
+    if(old && old.hash===hash) return;
+    const chunks = Math.ceil(qs.length / BANK_CHUNK);
+    const batch = FB.batch();
+    for(let i=0;i<chunks;i++) batch.set(FB.collection('bank').doc(chunkId(i)), { q: qs.slice(i*BANK_CHUNK, (i+1)*BANK_CHUNK) });
+    if(old && old.chunks>chunks) for(let i=chunks;i<old.chunks;i++) batch.delete(FB.collection('bank').doc(chunkId(i)));
+    batch.set(metaRef, { chunks, count:qs.length, hash, version:Date.now() });
+    await batch.commit();
+  }catch(e){ console.error('publish question bank failed:', e); }
+  finally{ bankPublishing = false; }
+}
+function scheduleBankCheck(){ if(!SYNCED) return; clearTimeout(bankTimer); bankTimer = setTimeout(publishBank, 2500); }
+function readBankCache(){ try{ return JSON.parse(localStorage.getItem(BANK_CACHE_KEY) || 'null'); }catch(e){ return null; } }
+function applyBank(list){
+  if(adminSyncOn) return;   // the Admin screen already holds the full, editable list
+  store.questions = list.map(q=>Object.assign({}, q)); questionsLoaded = true;
+}
+/* Player device: 1 read when nothing changed (the copy is cached on the phone), a few reads when the Admin has updated it */
+async function loadQuestionBank(){
+  try{
+    const m = await FB.collection('bank').doc('meta').get();
+    if(!m.exists){ applyBank(DEFAULT_QUESTIONS); return; }
+    const meta = m.data(), c = readBankCache();
+    if(c && c.version===meta.version && Array.isArray(c.q) && c.q.length===meta.count){ applyBank(c.q); return; }
+    const docs = await Promise.all(Array.from({length:meta.chunks}, (_,i)=>FB.collection('bank').doc(chunkId(i)).get()));
+    const list = []; docs.forEach(d=>{ if(d.exists) list.push.apply(list, d.data().q || []); });
+    if(!list.length) throw new Error('empty question bank');
+    try{ localStorage.setItem(BANK_CACHE_KEY, JSON.stringify({version:meta.version, q:list})); }catch(e){}
+    applyBank(list);
+  }catch(e){ console.error('question bank load failed, using the built-in questions:', e); applyBank(DEFAULT_QUESTIONS); }
+}
+/* Players fetch only their own account (and their opponent's) instead of downloading every account */
+async function ensureAccounts(ids, fresh){
+  if(!SYNCED || adminSyncOn) return;
+  for(const raw of ids){
+    const id = String(raw||'').trim();
+    if(!id || /\//.test(id)) continue;
+    const have = store.accounts.find(a=>a.id.toLowerCase()===id.toLowerCase());
+    if(have && !fresh) continue;
+    const tries = have ? [have.id] : Array.from(new Set([id, id.toUpperCase(), id.toLowerCase()]));
+    for(const cand of tries){
+      const s = await FB.collection('accounts').doc(cand).get();
+      if(s.exists){
+        const acc = Object.assign({id:s.id}, s.data());
+        const idx = store.accounts.findIndex(a=>a.id===acc.id);
+        if(idx>=0) store.accounts[idx] = acc; else store.accounts.push(acc);
+        break;
+      }
+    }
+  }
+}
+async function accountNameTaken(name){
+  const key = String(name).trim().toLowerCase();
+  if(store.accounts.some(a=>String(a.name).trim().toLowerCase()===key)) return true;
+  if(!SYNCED || adminSyncOn) return false;
+  const ref = FB.collection('accounts');
+  for(const q of [ref.where('nameKey','==',key), ref.where('name','==',String(name).trim())]){
+    const s = await q.limit(1).get(); if(!s.empty) return true;
+  }
+  return false;
+}
+
+/* ---------------- home banner (Ramadan challenge notice) ---------------- */
+const DEFAULT_BANNER = '🌙 Ramadan Islamic Quiz Challenge 2027';
+function currentBannerText(){ return String(store.bannerText !== undefined && store.bannerText !== null ? store.bannerText : DEFAULT_BANNER).trim(); }
+function renderHomeBanner(){
+  const el = document.getElementById('homeBanner'); if(!el) return;
+  const t = currentBannerText();
+  el.style.display = t ? 'flex' : 'none';
+  document.getElementById('homeBannerText').textContent = t;
+}
+function syncBannerInput(){ const i = document.getElementById('bannerInput'); if(i) i.value = currentBannerText(); }
+document.getElementById('homeBannerBtn').onclick = ()=>document.getElementById('goProfile').onclick();
+document.getElementById('bannerSaveBtn').onclick = async ()=>{
+  const msg = document.getElementById('bannerMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  const text = document.getElementById('bannerInput').value.trim().slice(0,90);
+  try{
+    if(SYNCED) await FB.collection('settings').doc('admin').set({bannerText:text}, {merge:true});
+    else { store.bannerText = text; saveStore(); }
+  }catch(e){ console.error(e); msg.textContent = 'Could not save — check your connection.'; return; }
+  store.bannerText = text; renderHomeBanner();
+  msg.style.color = '#1e5b30'; msg.textContent = text ? 'Banner saved.' : 'Banner hidden.';
+};
+renderHomeBanner();
 
 startFirebase();
 </script>
