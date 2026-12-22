@@ -5322,6 +5322,19 @@ document.getElementById('bannerSaveBtn').onclick = async ()=>{
 };
 renderHomeBanner();
 
+/* ---------------- direct links: ?register opens the sign-up form, ?check the status check, ?profile the login ---------------- */
+function handleDeepLink(){
+  const s = String(location.search||'') + ' ' + String(location.hash||'');
+  const m = /(?:^|[?&#\s])(register|signup|join|check|profile)(?=[=&#\s]|$)/i.exec(s);
+  if(!m) return;
+  const w = m[1].toLowerCase();
+  profileAcc = null; profView = (w==='check') ? 'check' : ((w==='profile') ? 'login' : 'register');
+  if(profView==='register') resetRegForm();
+  if(profView==='check'){ ['chkCode','chkPass'].forEach(id=>{ document.getElementById(id).value = ''; }); document.getElementById('chkErr').textContent = ''; document.getElementById('chkResult').innerHTML = ''; }
+  renderProfile(); show('profileScreen');
+}
+handleDeepLink();
+
 startFirebase();
 </script>
 </body>
