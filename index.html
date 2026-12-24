@@ -854,6 +854,7 @@ body:not([data-theme="light"]) .qtext,
     </div>
 
     <button class="primary-btn" id="playAgainBtn">Play Again (Same Teams)</button>
+    <button class="primary-btn gold" id="rematchBtn" style="display:none;">🔁 Play again</button>
     <button class="primary-btn" style="background:#8a6d00;margin-top:8px;" id="newTeamsBtn">Back to Home</button>
   </div>
 </div>
@@ -3476,25 +3477,34 @@ function friendlyRoomId(idA, idB){
   return 'friendly__' + [idA, idB].map(x=>x.toLowerCase()).sort().join('__');
 }
 function newFriendlyRoomData(accA, accB, level, subject){
-  return { compId:null, compName:null, slot:null, stage:'Friendly Match',
+  return { compId:null, compName:null, slot:null, stage:'Friendly Match', level: level||'beginner', subject: subject||'general',
     aId:accA.id, aName:accA.name, bId:accB.id, bName:accB.name,
     joinedA:false, joinedB:false, status:'waiting', phase:'question', seq:0, qi:0, queue:makeQueue(level, subject), lifelines:{A:{fifty:false,time:false,skip:false},B:{fifty:false,time:false,skip:false}}, hidden:[], extraSec:0, 
     turn:'A', round:1, played:0, pos:0, scoreA:0, scoreB:0, last:null, end:null, winnerId:null, createdAt:Date.now() };
 }
 async function joinFriendlyRoom(myAcc, oppAcc, level, subject){
   const sorted = [myAcc, oppAcc].sort((x,y)=> x.id.toLowerCase() < y.id.toLowerCase() ? -1 : 1);
-  const roomId = friendlyRoomId(myAcc.id, oppAcc.id);
-  const ref = FB.collection('live').doc(roomId);
+  const base = friendlyRoomId(myAcc.id, oppAcc.id);
+  let finalId = base;
   await FB.runTransaction(async tx=>{
-    const snap = await tx.get(ref);
-    const d = snap.exists ? snap.data() : newFriendlyRoomData(sorted[0], sorted[1], level, subject);
-    if(d.status==='finished') return;
+    // Rooms of the same two teams form a chain: base, base__1, base__2 ... Join the latest one; if it is finished, start the next game in a fresh room.
+    let id = base, ref = FB.collection('live').doc(id), snap = await tx.get(ref), d = snap.exists ? snap.data() : null, hops = 0;
+    while(d && d.status==='finished' && d.nextId && hops<100){ id = d.nextId; ref = FB.collection('live').doc(id); snap = await tx.get(ref); d = snap.exists ? snap.data() : null; hops++; }
+    if(d && d.status==='finished'){
+      const newId = base + '__' + (hops+1);
+      tx.update(ref, { nextId: newId });
+      id = newId; ref = FB.collection('live').doc(id);
+      d = newFriendlyRoomData(sorted[0], sorted[1], level, subject);
+    } else if(!d){
+      d = newFriendlyRoomData(sorted[0], sorted[1], level, subject);
+    }
     if(myAcc.id===d.aId) d.joinedA = true;
     if(myAcc.id===d.bId) d.joinedB = true;
     if(d.status==='waiting' && d.joinedA && d.joinedB){ d.status = 'playing'; d.phase = 'question'; d.seq = 1; d.startedAt = Date.now(); }
     tx.set(ref, d);
+    finalId = id;
   });
-  return roomId;
+  return finalId;
 }
 function nextSlotFor(comp, id){
   if(comp.status==='registration') return {msg:'Registration is still open. The bracket will be ready once the Admin closes registration.'};
@@ -3594,6 +3604,7 @@ function enterLiveMatch(roomId, acc){
   show('gameScreen');
   startProtection(acc.name + ' • ' + acc.id);
   document.getElementById('overlay').classList.remove('show');
+  document.getElementById('rematchBtn').style.display = 'none';
   document.getElementById('nextBtn').style.display = 'none';
   liveCtx.unsub = FB.collection('live').doc(roomId).onSnapshot(snap=>{
     if(snap.exists) onLiveSnapshot(snap.data());
@@ -3621,6 +3632,7 @@ function onLiveSnapshot(d){
   if(d.status==='playing' && !c.soundOn){ c.soundOn = true; playBackgroundSound(); }
   renderLive();
   if(d.status==='finished' && !c.over){ c.over = true; showLiveResult(d); }
+  else if(d.status==='finished' && c.over && d.nextId){ document.getElementById('rematchBtn').textContent = '🔁 Join the rematch'; }
 }
 function renderLive(){
   const c = liveCtx; if(!c || !c.room) return; const d = c.room;
@@ -3702,10 +3714,28 @@ function showLiveResult(d){
   document.getElementById('certLoserBtn').style.display = iWon ? 'none' : 'block';
   document.getElementById('certMsg').textContent = '';
   document.getElementById('playAgainBtn').style.display = 'none';
+  const rb = document.getElementById('rematchBtn'); rb.style.display = d.compId ? 'none' : 'block'; rb.textContent = d.nextId ? '🔁 Join the rematch' : '🔁 Play again';
   document.getElementById('newTeamsBtn').textContent = d.compId ? 'Back to Bracket' : 'Back to Home';
-  state = { live:true, liveFriendly: !d.compId, winAcc:{name:winName, id: wSide==='A' ? d.aId : d.bId}, loseAcc:{name:loseName, id: wSide==='A' ? d.bId : d.aId}, certInfo:info, ctx:null };
+  state = { live:true, liveFriendly: !d.compId, winAcc:{name:winName, id: wSide==='A' ? d.aId : d.bId}, loseAcc:{name:loseName, id: wSide==='A' ? d.bId : d.aId}, certInfo:info, ctx:null,
+    rematch: d.compId ? null : { myId:c.myId, oppId:(c.mySide==='A' ? d.bId : d.aId), level:d.level || 'beginner', subject:d.subject || ((d.queue && d.queue[0] && d.queue[0].subject) || 'general') } };
   document.getElementById('overlay').classList.add('show');
 }
+let rematchBusy = false;
+async function liveRematch(){
+  const r = state && state.rematch; if(!r || rematchBusy) return;
+  const msg = document.getElementById('certMsg'); msg.style.color = '#a33'; msg.textContent = '';
+  rematchBusy = true;
+  try{
+    await ensureAccounts([r.myId, r.oppId]);
+    const mine = accountById(r.myId), opp = accountById(r.oppId);
+    if(!mine || !opp) throw new Error('accounts not found');
+    const roomId = await joinFriendlyRoom(mine, opp, r.level, r.subject);
+    document.getElementById('overlay').classList.remove('show');
+    enterLiveMatch(roomId, mine);
+  }catch(e){ console.error(e); msg.textContent = 'Could not start the rematch. Check your connection and try again.'; }
+  rematchBusy = false;
+}
+document.getElementById('rematchBtn').onclick = ()=>liveRematch();
 document.getElementById('joinCompBtn').onclick = async ()=>{
   const msg = document.getElementById('joinMsg'); msg.style.color = '#a33';
   const id = document.getElementById('joinId').value.trim(), pass = document.getElementById('joinPass').value.trim();
@@ -3985,6 +4015,7 @@ function startGame(accA, accB, ctx, level, subject){
   setAvatar('chipAAvatar', accountById(accA.id) || accA, 40);
   setAvatar('chipBAvatar', accountById(accB.id) || accB, 40);
   document.getElementById('liveNote').classList.add('hidden');
+  document.getElementById('rematchBtn').style.display = 'none';
   show('gameScreen');
   startProtection(accA.name + ' vs ' + accB.name);
   playBackgroundSound();
